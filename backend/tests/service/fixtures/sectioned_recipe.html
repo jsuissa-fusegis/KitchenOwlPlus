@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- Synthetic fixture (KitchenOwlPlus). Mimics schema.org HowToSection markup as seen on
+     thefirstmess.com: named step groups whose titles have no trailing colon. No
+     third-party content. -->
+<html lang="en-US">
+<head>
+<title>Test Mushroom Pasta</title>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org/",
+  "@type": "Recipe",
+  "name": "Test Mushroom Pasta",
+  "description": "A synthetic pasta for tests.",
+  "image": "https://example.com/pasta.jpg",
+  "recipeYield": "3",
+  "recipeIngredient": ["200 g pasta", "300 g mushrooms"],
+  "recipeInstructions": [
+    {"@type": "HowToSection", "name": "Roast the mushrooms", "itemListElement": [
+      {"@type": "HowToStep", "text": "Heat the oven to 200&deg;C."},
+      {"@type": "HowToStep", "text": "Roast the <b>mushrooms</b> for 25 minutes."}
+    ]},
+    {"@type": "HowToSection", "name": "Cook the pasta", "itemListElement": [
+      {"@type": "HowToStep", "text": "Boil the pasta."}
+    ]}
+  ]
+}
+</script>
+</head>
+<body><h1>Test Mushroom Pasta</h1></body>
+</html>

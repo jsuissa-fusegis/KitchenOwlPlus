@@ -1,0 +1,39 @@
+# Backend tests + lint in a container (KitchenOwlPlus).
+# Reuses the Dockerfile's backend_builder stage, which already has the native build deps
+# (ICU, re2, pcre2), so nothing needs installing on the host.
+# Usage (from repo root):
+#   docker compose -f deploy/docker-compose.test.yml run --rm test            # pytest
+#   docker compose -f deploy/docker-compose.test.yml run --rm test lint       # ruff
+name: kitchenowlplus-test
+
+services:
+  test:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: backend_builder
+    image: kitchenowlplus:backend-builder
+    working_dir: /src/backend
+    environment:
+      # Don't leave root-owned caches in the bind-mounted source tree.
+      PYTHONDONTWRITEBYTECODE: "1"
+      UV_CACHE_DIR: /uv-cache
+    volumes:
+      - ../backend:/src/backend
+      - uv_cache:/uv-cache
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        uv sync --frozen --quiet   # adds dev deps (pytest, ruff) to /opt/venv
+        if [ "$$1" = "lint" ]; then
+          shift
+          ruff check --no-cache . && ruff format --no-cache --check .
+        else
+          pytest -p no:cacheprovider "$$@"
+        fi
+      - runner
+
+volumes:
+  uv_cache:

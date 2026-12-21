@@ -8,6 +8,7 @@ from flask import current_app
 from html_text import extract_text
 from app.models.tag import Tag
 from app.service.ingredient_parsing import completion, parseIngredientsStream
+from app.service.recipe_import_formatting import clean_ingredients, scraped_instructions
 from app.models import Recipe, Item, Household
 from app.config import SUPPORTED_LANGUAGES
 
@@ -148,7 +149,8 @@ def scrapeHTMLStream(
     ):
         pass
     try:
-        description = description + scraper.instructions()
+        # KitchenOwlPlus: numbered Markdown steps instead of newline-joined text
+        description = description + scraped_instructions(scraper)
     except (
         NotImplementedError,
         ValueError,
@@ -168,7 +170,11 @@ def scrapeHTMLStream(
     except RecipeScrapersExceptions:
         pass
     parsed_ingredients = yield from parseIngredientsStream(
-        scraper.ingredients(), household.language, sourceLanguageCode, household
+        # KitchenOwlPlus: drop section labels like "Dough:"
+        clean_ingredients(scraper.ingredients()),
+        household.language,
+        sourceLanguageCode,
+        household,
     )
     for ingredient in parsed_ingredients:
         name = ingredient.name if ingredient.name else ingredient.originalText or ""
