@@ -22,6 +22,10 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [x] Regression tests with a synthetic fixture (no live network, no third-party content)
 - [ ] "Paste recipe text/HTML" import for sites behind bot checks (thefirstmess.com bot check blocked curl but not the app on 2026-12-21; still worth having)
 - [ ] Decide whether the fixes go upstream as PRs (recipe-scrapers or KitchenOwl)
+- [x] Backend: `/recipe/import-content` (HTML or plain text) + bot-check detection
+- [ ] Web UI: "Paste recipe" in the + menu; show "site blocked import" message
+- [ ] Bookmarklet (desktop): send the page's JSON-LD or visible text to the review screen
+- [ ] OneNote: bulk import (export → many recipes at once)
 
 ### v0.3 - Live on GCP  (status: planned)
 - [ ] GitHub Actions: build image, push to GHCR (VM can't build Flutter in 1 GB RAM)
@@ -38,6 +42,7 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [ ] "Can make / almost can make": rank recipes by missing ingredients
 
 ## Backlog / ideas
+- Upstream bug: marshmallow 4 ignores validator return values, so ~100 `validate=lambda ...` checks in API schemas never run (e.g. blank names accepted). Good upstream PR.
 - OneNote import: export (HTML/.docx or Microsoft Graph) → parse into recipes, LLM-assisted
 - Bulk URL import
 - Smarter item categorization / shopping-list ordering
