@@ -10,17 +10,17 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 ### v0.1 - Fork runs locally  (status: in progress)
 - [x] Public GitHub fork created, upstream remote set up (push disabled)
 - [x] Fork docs scaffolded (CLAUDE.md, ROADMAP.md, CHANGELOG.plus.md, README banner)
-- [ ] `deploy/docker-compose.dev.yml` builds the fork from source and runs at localhost:8080
+- [x] `deploy/docker-compose.dev.yml` builds the fork from source and runs at localhost:8080 (~150 MB RAM idle)
 - [x] Backend tests pass in Docker (168/168 at v0.9.1); fork files are ruff-clean
 - [ ] Turn off upstream deploy workflows in the fork (Docker Hub / app store / docs need upstream secrets)
 
-### v0.2 - Smarter recipe import  (status: planned)
+### v0.2 - Smarter recipe import  (status: in progress)
 - [ ] cuisinicity.com import *error*: not reproduced (French Apple Tart and Butternut Soup import OK end to end); need the failing URL
 - [x] HowToSection step-group titles (thefirstmess.com) shown as headings, not numbered steps
 - [x] Steps merged into one paragraph (all sites): now a numbered Markdown list
 - [x] Section labels ("Dough:") imported as ingredients/steps: filtered out / shown as bold subheadings
 - [x] Regression tests with a synthetic fixture (no live network, no third-party content)
-- [ ] "Paste recipe text/HTML" import for sites behind bot checks (thefirstmess.com returns 403 to server fetches)
+- [ ] "Paste recipe text/HTML" import for sites behind bot checks (thefirstmess.com bot check blocked curl but not the app on 2026-12-21; still worth having)
 - [ ] Decide whether the fixes go upstream as PRs (recipe-scrapers or KitchenOwl)
 
 ### v0.3 - Live on GCP  (status: planned)
