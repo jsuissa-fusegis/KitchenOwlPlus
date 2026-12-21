@@ -22,7 +22,10 @@ It's used by one household. We develop locally in Docker, then deploy to a GCP e
   (full suite takes about 4 min; `tests/service` takes about 15 s)
 - Lint: upstream has ~640 pre-existing ruff findings, so only check fork-owned files:
   `docker compose -f deploy/docker-compose.test.yml run --rm --entrypoint sh test -c "uv sync --frozen -q && ruff check --no-cache <files> && ruff format --no-cache --check <files>"`
-- Flutter: `cd kitchenowl && flutter analyze && flutter test` (needs a local Flutter SDK)
+- Flutter analyze + tests (in Docker; no local SDK needed; first build ~10 min):
+  `docker compose -f deploy/docker-compose.test.yml run --rm flutter`
+  Don't run `dart format` on whole upstream files: it reflows untouched code and causes merge
+  conflicts. Format only fork-owned files.
 
 ## Fork conventions
 - **Don't edit upstream's `CHANGELOG.md`** (it's auto-generated). Fork changes go under

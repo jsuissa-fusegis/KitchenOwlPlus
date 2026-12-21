@@ -25,6 +25,8 @@ import 'package:kitchenowl/pages/password_reset_page.dart';
 import 'package:kitchenowl/pages/recipe_discover_page.dart';
 import 'package:kitchenowl/pages/recipe_page.dart';
 import 'package:kitchenowl/pages/recipe_scraper_page.dart';
+import 'package:kitchenowl/models/recipe_import_content.dart';
+import 'package:kitchenowl/pages/recipe_import_redirect_page.dart';
 import 'package:kitchenowl/pages/settings_page.dart';
 import 'package:kitchenowl/pages/settings_user_page.dart';
 import 'package:kitchenowl/pages/setup_page.dart';
@@ -96,6 +98,11 @@ final router = GoRouter(
 
         return null;
       },
+    ),
+    // KitchenOwlPlus: bookmarklet landing page
+    GoRoute(
+      path: '/import-recipe',
+      builder: (context, state) => const RecipeImportRedirectPage(),
     ),
     GoRoute(
       path: '/setup',
@@ -319,7 +326,11 @@ final router = GoRouter(
                   parentNavigatorKey: _rootNavigatorKey,
                   path: 'scrape',
                   builder: (context, state) => RecipeScraperPage(
-                    url: state.uri.queryParameters['url']!,
+                    url: state.uri.queryParameters['url'] ?? '',
+                    // KitchenOwlPlus: pasted/bookmarklet content (in-memory only)
+                    content: state.extra is RecipeImportContent
+                        ? state.extra as RecipeImportContent
+                        : null,
                     household: Household(
                       id: int.tryParse(state.pathParameters['id'] ?? '') ?? -1,
                     ),

@@ -7,7 +7,11 @@ enum RecipeScrapeStatus {
   scrapingRecipe,
   detectingIngredients,
   detectingIngredientsAi,
-  usingAi;
+  usingAi,
+  // KitchenOwlPlus
+  blockedBySite,
+  parsingText,
+  aiUnavailable;
 
   bool get isUsingAi =>
       this == RecipeScrapeStatus.usingAi ||
@@ -19,6 +23,9 @@ enum RecipeScrapeStatus {
         'detecting_ingredients' => RecipeScrapeStatus.detectingIngredients,
         'detecting_ingredients_ai' => RecipeScrapeStatus.detectingIngredientsAi,
         'using_ai' => RecipeScrapeStatus.usingAi,
+        'blocked_by_site' => RecipeScrapeStatus.blockedBySite,
+        'parsing_text' => RecipeScrapeStatus.parsingText,
+        'ai_unavailable' => RecipeScrapeStatus.aiUnavailable,
         _ => null,
       };
 }

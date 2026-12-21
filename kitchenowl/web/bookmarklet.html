@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- KitchenOwlPlus: install page for the "Send to KitchenOwl" recipe bookmarklet.
+     Served as a static file next to the web app. The bookmarklet reads the recipe in the
+     user's own browser (after the user has passed any CAPTCHA), so the server never fetches
+     the page. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KitchenOwl Bookmarklet</title>
+  <style>
+    :root { --bg: #fdfcf8; --fg: #1d1b16; --muted: #5f5c54; --accent: #4f6f2f; --card: #fff; --border: #e2ded3; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #15140f; --fg: #e8e4d8; --muted: #a9a597; --accent: #a9cf7f; --card: #1f1e18; --border: #36342b; }
+    }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 32px 16px 48px; }
+    h1 { font-size: 1.6rem; margin: 0 0 8px; }
+    p, li { color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin: 24px 0; text-align: center; }
+    a.bookmarklet { display: inline-block; padding: 10px 18px; border-radius: 999px; background: var(--accent); color: var(--bg); font-weight: 600; text-decoration: none; cursor: grab; }
+    ol { padding-left: 20px; }
+    code { font-size: 0.9em; }
+    .back { color: var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Send recipes to KitchenOwl</h1>
+  <p>Some recipe sites block servers from reading their pages. This bookmarklet reads the
+     recipe in <em>your</em> browser instead and sends it to the import screen.</p>
+
+  <div class="card">
+    <a class="bookmarklet" id="bookmarklet" href="#">Send to KitchenOwl</a>
+    <p>Drag this button to your bookmarks bar.</p>
+  </div>
+
+  <h2>How to use it</h2>
+  <ol>
+    <li>Make sure you're signed in to KitchenOwl in this browser.</li>
+    <li>Open a recipe page and click <strong>Send to KitchenOwl</strong> in your bookmarks bar.</li>
+    <li>A new tab opens with the import screen. Check the ingredients and save.</li>
+  </ol>
+  <p>If the page has no structured recipe data, the bookmarklet sends the page text instead.
+     Tip: select just the recipe part of the page before clicking for a cleaner result.</p>
+  <p>On phones, bookmarklets are awkward. Use <strong>Paste recipe</strong> in the app instead.</p>
+  <p><a class="back" href="/">Back to KitchenOwl</a></p>
+</main>
+
+<script>
+  // Runs on the recipe page when the bookmark is clicked. Kept free of comments and
+  // template literals so it survives being turned into a javascript: URL.
+  function sendToKitchenOwl(origin) {
+    var MAX_TEXT = 40000;
+    var MAX_HTML = 100000;
+    var scripts = Array.prototype.slice
+      .call(document.querySelectorAll('script[type="application/ld+json"]'))
+      .map(function (s) { return s.textContent || ''; })
+      .filter(function (t) { return /Recipe/.test(t); });
+    var html = scripts.map(function (t) {
+      return '<script type="application/ld+json">' + t + '<\/script>';
+    }).join('\n');
+    var payload = { u: location.href };
+    if (scripts.length && html.length <= MAX_HTML) {
+      payload.h = html;
+    } else {
+      var selection = String(window.getSelection() || '');
+      payload.t = (selection.trim() ? selection : document.body.innerText).slice(0, MAX_TEXT);
+    }
+    var bytes = unescape(encodeURIComponent(JSON.stringify(payload)));
+    var encoded = btoa(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    window.open(origin + '/import-recipe#' + encoded, '_blank');
+  }
+
+  // The bookmarklet targets whichever server served this page.
+  var code = '(' + sendToKitchenOwl.toString() + ')(' + JSON.stringify(location.origin) + ')';
+  document.getElementById('bookmarklet').href = 'javascript:' + encodeURIComponent(code);
+  document.getElementById('bookmarklet').addEventListener('click', function (e) {
+    e.preventDefault();
+    alert('Drag this button to your bookmarks bar, then click it on a recipe page.');
+  });
+</script>
+</body>
+</html>

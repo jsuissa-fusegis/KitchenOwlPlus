@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/recipe.dart';
+import 'package:kitchenowl/models/recipe_import_content.dart';
 import 'package:kitchenowl/models/recipe_scrape.dart';
 import 'package:kitchenowl/models/recipe_suggestions.dart';
 import 'package:kitchenowl/models/tag.dart';
@@ -124,6 +126,25 @@ extension RecipeApi on ApiService {
       extraHeaders: {'Accept': 'application/x-ndjson'},
       timeout: _TIMEOUT_SCRAPE,
     );
+    yield* _scrapeEvents(res);
+  }
+
+  /// KitchenOwlPlus: import from pasted/bookmarklet content.
+  /// Same event stream as a URL scrape.
+  Stream<RecipeScrapeEvent> importRecipeContentStream(
+    Household household,
+    RecipeImportContent content,
+  ) async* {
+    final res = await postStream(
+      '${householdPath(household)}$baseRoute/import-content',
+      jsonEncode({...content.toJson(), 'stream': true}),
+      extraHeaders: {'Accept': 'application/x-ndjson'},
+      timeout: _TIMEOUT_SCRAPE,
+    );
+    yield* _scrapeEvents(res);
+  }
+
+  Stream<RecipeScrapeEvent> _scrapeEvents(http.StreamedResponse res) async* {
     if (res.statusCode != 200) {
       yield RecipeScrapeErrorEvent(res.statusCode);
       return;
@@ -150,7 +171,10 @@ extension RecipeApi on ApiService {
         } else if (statusStr == 'error') {
           final msg = body['msg'] as String?;
           yield RecipeScrapeErrorEvent(
-            msg == 'Unsupported website' ? 400 : 500,
+            // 'No recipe found' comes from KitchenOwlPlus /import-content
+            msg == 'Unsupported website' || msg == 'No recipe found'
+                ? 400
+                : 500,
             msg,
           );
           return;

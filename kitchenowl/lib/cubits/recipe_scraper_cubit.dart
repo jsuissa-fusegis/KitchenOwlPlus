@@ -4,6 +4,7 @@ import 'package:fraction/fraction.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
+import 'package:kitchenowl/models/recipe_import_content.dart';
 import 'package:kitchenowl/models/recipe_scrape.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 
@@ -11,20 +12,32 @@ class RecipeScraperCubit extends Cubit<RecipeScraperState> {
   final String url;
   final Household household;
 
-  RecipeScraperCubit(this.household, this.url)
+  /// KitchenOwlPlus: when set, import this content instead of fetching [url].
+  final RecipeImportContent? content;
+
+  RecipeScraperCubit(this.household, this.url, {this.content})
       : super(const RecipeScraperLoadingState()) {
     scrapeRecipe();
   }
 
   Future<void> scrapeRecipe() async {
-    await for (final event
-        in ApiService.getInstance().scrapeRecipeStream(household, url)) {
+    final api = ApiService.getInstance();
+    final events = content != null
+        ? api.importRecipeContentStream(household, content!)
+        : api.scrapeRecipeStream(household, url);
+    // The server reports a bot check / CAPTCHA as a status event before the final error.
+    bool blockedBySite = false;
+    await for (final event in events) {
       if (isClosed) return;
       switch (event) {
+        case RecipeScrapeStatusEvent(status: RecipeScrapeStatus.blockedBySite):
+          blockedBySite = true;
         case RecipeScrapeStatusEvent(:final status):
           emit(RecipeScraperLoadingState(status: status));
         case RecipeScrapeDoneEvent(:final scrape):
           emit(RecipeScraperLoadedState.fromScrape(scrape));
+        case RecipeScrapeErrorEvent(statusCode: 400) when blockedBySite:
+          emit(RecipeScraperBlockedState());
         case RecipeScrapeErrorEvent(statusCode: 400):
           emit(RecipeScraperUnsupportedState());
         case RecipeScrapeErrorEvent(statusCode: 403):
@@ -88,6 +101,9 @@ class RecipeScraperErrorState extends RecipeScraperState {}
 class RecipeScraperForbiddenState extends RecipeScraperState {}
 
 class RecipeScraperUnsupportedState extends RecipeScraperState {}
+
+/// KitchenOwlPlus: the website refused the server's request (bot check / CAPTCHA).
+class RecipeScraperBlockedState extends RecipeScraperState {}
 
 class RecipeScraperLoadedState extends RecipeScraperState {
   final Recipe recipe;
