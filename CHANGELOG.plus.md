@@ -16,3 +16,5 @@ Base: upstream `v0.9.1`.
   are stripped so numbers don't double up.
 - Section labels such as "Dough:" or "Topping:" (WP Recipe Maker sites, e.g. cuisinicity.com)
   are no longer imported as ingredients; in the steps they now appear as bold subheadings.
+- Step groups from schema.org `HowToSection` (e.g. thefirstmess.com: "Roast the mushrooms")
+  are now bold subheadings instead of being numbered as if they were steps.

@@ -7,10 +7,12 @@ import pytest
 
 from app.service import recipe_public_scraping
 from app.service.recipe_import_formatting import (
+    Section,
     clean_ingredients,
     format_instructions,
     is_section_header,
     scraped_instructions,
+    steps_from_schema,
 )
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -115,3 +117,65 @@ def test_scrape_grouped_recipe_end_to_end(monkeypatch):
         "3 egg yolks",
         "2 apples (sliced)",
     ]
+
+
+def test_format_instructions_with_explicit_sections():
+    assert format_instructions(
+        [Section("Roast"), "Heat oven.", "Roast.", Section("Pasta"), "Boil."]
+    ) == ("**Roast**\n\n1. Heat oven.\n2. Roast.\n\n**Pasta**\n\n3. Boil.")
+
+
+def test_steps_from_schema_returns_none_without_sections():
+    assert steps_from_schema([{"@type": "HowToStep", "text": "Boil."}]) is None
+    assert steps_from_schema("Boil.") is None
+
+
+def test_steps_from_schema_keeps_titles_and_cleans_html():
+    data = [
+        {"@type": "HowToStep", "text": "Prep."},
+        {
+            "@type": "HowToSection",
+            "name": "Sauce &amp; dip",
+            "itemListElement": [
+                {"@type": "HowToStep", "text": "Stir <b>well</b>."},
+                "Season.",
+            ],
+        },
+    ]
+    assert steps_from_schema(data) == [
+        "Prep.",
+        Section("Sauce & dip"),
+        "Stir well.",
+        "Season.",
+    ]
+
+
+def test_scrape_sectioned_recipe_end_to_end(monkeypatch):
+    """HowToSection titles become bold headings, not numbered steps."""
+
+    def fake_parse(ingredients, *args, **kwargs):
+        yield from ()
+        return [
+            SimpleNamespace(name=i, originalText=i, description="", optional=False)
+            for i in ingredients
+        ]
+
+    monkeypatch.setattr(recipe_public_scraping, "parseIngredientsStream", fake_parse)
+    monkeypatch.setattr(
+        recipe_public_scraping.Item, "find_name_starts_with", lambda *a: None
+    )
+
+    html = (FIXTURES / "sectioned_recipe.html").read_text()
+    result = recipe_public_scraping.scrapeHTML(
+        "https://example.com/pasta/", html, SimpleNamespace(language="en", id=1)
+    )
+
+    assert result is not None
+    assert result["recipe"]["description"] == (
+        "A synthetic pasta for tests.\n\n"
+        "**Roast the mushrooms**\n\n"
+        "1. Heat the oven to 200°C.\n"
+        "2. Roast the mushrooms for 25 minutes.\n\n"
+        "**Cook the pasta**\n\n"
+        "3. Boil the pasta."
+    )

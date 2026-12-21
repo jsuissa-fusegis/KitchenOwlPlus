@@ -15,7 +15,8 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [ ] Turn off upstream deploy workflows in the fork (Docker Hub / app store / docs need upstream secrets)
 
 ### v0.2 - Smarter recipe import  (status: planned)
-- [ ] Reproduce the cuisinicity.com import *error* end to end in the running app
+- [ ] cuisinicity.com import *error*: not reproduced (French Apple Tart and Butternut Soup import OK end to end); need the failing URL
+- [x] HowToSection step-group titles (thefirstmess.com) shown as headings, not numbered steps
 - [x] Steps merged into one paragraph (all sites): now a numbered Markdown list
 - [x] Section labels ("Dough:") imported as ingredients/steps: filtered out / shown as bold subheadings
 - [x] Regression tests with a synthetic fixture (no live network, no third-party content)
