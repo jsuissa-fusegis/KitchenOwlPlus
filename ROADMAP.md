@@ -11,13 +11,15 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [x] Public GitHub fork created, upstream remote set up (push disabled)
 - [x] Fork docs scaffolded (CLAUDE.md, ROADMAP.md, CHANGELOG.plus.md, README banner)
 - [ ] `deploy/docker-compose.dev.yml` builds the fork from source and runs at localhost:8080
-- [ ] Backend tests + ruff pass locally under `uv`
+- [x] Backend tests pass in Docker (168/168 at v0.9.1); fork files are ruff-clean
 - [ ] Turn off upstream deploy workflows in the fork (Docker Hub / app store / docs need upstream secrets)
 
 ### v0.2 - Smarter recipe import  (status: planned)
-- [ ] Reproduce the cuisinicity.com import failure; save the HTML as a test fixture
-- [ ] Reproduce the badly formatted steps (need the source URL); fix how instructions are split/formatted
-- [ ] Regression test suite for import using saved fixtures (no live network)
+- [ ] Reproduce the cuisinicity.com import *error* end to end in the running app
+- [x] Steps merged into one paragraph (all sites): now a numbered Markdown list
+- [x] Section labels ("Dough:") imported as ingredients/steps: filtered out / shown as bold subheadings
+- [x] Regression tests with a synthetic fixture (no live network, no third-party content)
+- [ ] "Paste recipe text/HTML" import for sites behind bot checks (thefirstmess.com returns 403 to server fetches)
 - [ ] Decide whether the fixes go upstream as PRs (recipe-scrapers or KitchenOwl)
 
 ### v0.3 - Live on GCP  (status: planned)
@@ -47,4 +49,7 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - 2026-12-20 - HTTPS through Caddy on own domain - simplest auto-TLS; alternatives were Tailscale (more private, needs a client on every device) and Cloudflare Tunnel.
 - 2026-12-20 - Build images in CI and pull on the VM - a Flutter web build won't fit in e2-micro's 1 GB.
 - 2026-12-20 - Flutter submodule not checked out locally - ~1 GB, and the Dockerfile clones Flutter anyway.
+- 2026-12-21 - Backend tests run in the Dockerfile's `backend_builder` stage - host has no ICU/re2 dev packages or sudo; avoids host setup drift.
+- 2026-12-21 - Don't bypass bot protection on recipe sites - out of bounds; offer paste-import instead.
+- 2026-12-21 - Test fixtures are synthetic, not copies of recipe pages - public repo; avoid redistributing copyrighted content.
 - 2026-12-20 - Cloned over HTTPS with a repo-local `gh` credential helper - the local SSH key isn't registered with this GitHub account.

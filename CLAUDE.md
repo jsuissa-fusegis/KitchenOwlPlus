@@ -17,8 +17,11 @@ It's used by one household. We develop locally in Docker, then deploy to a GCP e
 ## Commands
 - Run locally: `cp deploy/.env.example deploy/.env` (set `JWT_SECRET_KEY`), then
   `docker compose -f deploy/docker-compose.dev.yml up --build` and open http://localhost:8080
-- Backend tests: `cd backend && uv sync && uv run pytest`
-- Backend lint/format: `cd backend && uv run ruff check . && uv run ruff format --check .`
+- Backend tests (in Docker; the host lacks the ICU/re2 build deps):
+  `docker compose -f deploy/docker-compose.test.yml run --rm test [pytest args]`
+  (full suite takes about 4 min; `tests/service` takes about 15 s)
+- Lint: upstream has ~640 pre-existing ruff findings, so only check fork-owned files:
+  `docker compose -f deploy/docker-compose.test.yml run --rm --entrypoint sh test -c "uv sync --frozen -q && ruff check --no-cache <files> && ruff format --no-cache --check <files>"`
 - Flutter: `cd kitchenowl && flutter analyze && flutter test` (needs a local Flutter SDK)
 
 ## Fork conventions
