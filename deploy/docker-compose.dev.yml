@@ -1,0 +1,21 @@
+# Local development: builds the fork's root Dockerfile (Flutter web + backend) from source.
+# Usage (from repo root): docker compose -f deploy/docker-compose.dev.yml up --build
+# The first build is slow (it clones Flutter); later builds reuse the layer cache.
+name: kitchenowlplus-dev
+
+services:
+  kitchenowl:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: kitchenowlplus:dev
+    restart: unless-stopped
+    env_file: .env
+    # Bound to localhost only so the dev instance isn't reachable from the LAN.
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - kitchenowl_data:/data
+
+volumes:
+  kitchenowl_data:

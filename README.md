@@ -1,3 +1,10 @@
+> [!NOTE]
+> **KitchenOwlPlus** is a personal fork of [KitchenOwl](https://github.com/TomBursch/kitchenowl),
+> used to make some minor updates and modifications to test out specific needs (smarter recipe
+> import, shopping-list helpers, bug fixes). It is not affiliated with or endorsed by upstream.
+> Fork-specific docs: [ROADMAP.md](ROADMAP.md) · [CHANGELOG.plus.md](CHANGELOG.plus.md) ·
+> [deploy/](deploy/). Licensed AGPL-3.0, same as upstream. Everything below is the upstream README.
+
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/docs/img/icon.png">
