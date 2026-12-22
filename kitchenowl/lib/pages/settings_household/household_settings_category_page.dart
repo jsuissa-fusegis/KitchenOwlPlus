@@ -106,7 +106,23 @@ class HouseholdSettingsCategoryPage extends StatelessWidget {
                       title: Text(
                         state.categories.elementAt(i).name,
                       ),
-                      displayDraggable: true,
+                      // KitchenOwlPlus: the handle drags right away. With a
+                      // mouse, dragging the row itself swipes to delete, and
+                      // the long-press reorder is easy to miss.
+                      trailing: ReorderableDragStartListener(
+                        index: i,
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.grab,
+                          child: Tooltip(
+                            message: AppLocalizations.of(context)!
+                                .dragToReorder,
+                            child: const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Icon(Icons.drag_handle),
+                            ),
+                          ),
+                        ),
+                      ),
                       onTap: () async {
                         _handleAction(
                           context,
