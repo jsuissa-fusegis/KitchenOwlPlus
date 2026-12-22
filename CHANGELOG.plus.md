@@ -27,6 +27,18 @@ Base: upstream `v0.9.1`.
 - URL import sends a `blocked_by_site` status event when a site answers with a bot check /
   CAPTCHA (older clients ignore it). Challenge pages are no longer sent to the LLM fallback.
 
+- Recipe page: **½** serving option (step down from 1). Planning a recipe at ½ saves it as 1
+  serving, because planner servings are whole numbers for now.
+- `SHOPPING_TRIP_GAP_MINUTES` (default 10, 1-240): the longest pause between two ticked-off items
+  that still counts as one shopping trip for "Algorithmic" sorting.
+
+### Changed
+- Recipes without a servings count are treated as 1 serving, so they can be scaled.
+- Recipe page shows the photo as a 4:3 card (max 560 px wide, tap for full size) instead of a
+  stretched full-width banner.
+- "Discover recipes" (planner button and page title) is now "Discover Recipes from Other
+  KitchenOwlers" (English).
+
 ### Fixed
 - Imported recipe steps no longer merge into one paragraph. Steps are now a numbered Markdown
   list, so they also show as separate steps in cooking mode. Existing "1." / "Step 2:" prefixes

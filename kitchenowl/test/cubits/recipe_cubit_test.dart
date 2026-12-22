@@ -42,4 +42,33 @@ void main() {
     cubit.setSelectedYields(4);
     expect(cubit.state.selectedYields, 4);
   });
+
+  test("Half a serving scales the items and stepping up clears it", () {
+    const cubit2Recipe = Recipe(
+        name: "bar",
+        items: [RecipeItem(name: "Onion", description: "1 medium")],
+        yields: 2);
+    final cubit =
+        RecipeCubit.forTesting(LocalOnlyTransactionHandler(), null, cubit2Recipe, 2);
+
+    cubit.setHalfServing();
+    expect(cubit.state.halfServing, isTrue);
+    // 1 medium for 2 servings -> 1/4 medium for half a serving
+    expect(cubit.state.dynamicRecipe.items.single.description, "¼ medium");
+
+    cubit.setSelectedYields(1);
+    expect(cubit.state.halfServing, isFalse);
+    expect(cubit.state.dynamicRecipe.items.single.description, "½ medium");
+  });
+
+  test("A recipe without servings can be halved", () {
+    const noServings = Recipe(
+        name: "baz", items: [RecipeItem(name: "Apple", description: "1")]);
+    final cubit =
+        RecipeCubit.forTesting(LocalOnlyTransactionHandler(), null, noServings, null);
+
+    expect(cubit.state.scaleFactor, isNull);
+    cubit.setHalfServing();
+    expect(cubit.state.dynamicRecipe.items.single.description, "½");
+  });
 }

@@ -895,7 +895,7 @@
   "recipeSource": "Recipe source",
   "recipes": "Recipes",
   "recipesCurated": "Curated recipes",
-  "recipesDiscover": "Discover recipes",
+  "recipesDiscover": "Discover Recipes from Other KitchenOwlers",
   "recipesNewestCommunity": "Newest community recipes",
   "recipesOverwrite": "Overwrite recipes",
   "recipesOverwriteDescription": "If activated, existing recipes with the same name will be overwritten",

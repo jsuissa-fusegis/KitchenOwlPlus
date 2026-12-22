@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fraction/fraction.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/models/household.dart';
@@ -44,7 +45,13 @@ class RecipeCubit extends Cubit<RecipeState> {
   void setSelectedYields(int selectedYields) {
     emit(state.copyWith(
       selectedYields: selectedYields,
+      halfServing: false,
     ));
+  }
+
+  /// KitchenOwlPlus: scale the recipe to half a serving.
+  void setHalfServing() {
+    emit(state.copyWith(halfServing: true));
   }
 
   void setUpdateState(UpdateEnum updateState) {
@@ -94,7 +101,8 @@ class RecipeCubit extends Cubit<RecipeState> {
       shoppingLists: shoppingLists != null ? await shoppingLists : const [],
       household: (await household) ?? state.household,
       inHouseholdRecipe: inHouseholdRecipe,
-    ));
+      // KitchenOwlPlus: keep a "½ serving" selection across refreshes
+    ).copyWith(halfServing: state.halfServing));
   }
 
   Future<void> addItemsToList([ShoppingList? shoppingList]) async {
@@ -120,11 +128,15 @@ class RecipeCubit extends Cubit<RecipeState> {
         recipePlan: RecipePlan(
           recipe: state.recipe,
           cookingDate: cookingDate,
-          yields: state.selectedYields != null &&
-                  state.recipe.yields != state.selectedYields &&
-                  state.selectedYields! > 0
-              ? state.selectedYields
-              : null,
+          // KitchenOwlPlus: planner servings are whole numbers for now, so
+          // half a serving is planned as 1.
+          yields: state.halfServing
+              ? 1
+              : state.selectedYields != null &&
+                      state.recipe.yields != state.selectedYields &&
+                      state.selectedYields! > 0
+                  ? state.selectedYields
+                  : null,
         ),
       ));
       if (updateOnAdd) setUpdateState(UpdateEnum.updated);
@@ -152,6 +164,9 @@ final class RecipeState extends Equatable {
   final Recipe recipe;
   final Recipe dynamicRecipe;
   final int? selectedYields;
+
+  /// KitchenOwlPlus: true when "½" servings is selected (overrides selectedYields).
+  final bool halfServing;
   final UpdateEnum updateState;
   final List<ShoppingList> shoppingLists;
   final Household? household;
@@ -161,11 +176,13 @@ final class RecipeState extends Equatable {
     required this.recipe,
     required this.selectedItems,
     this.selectedYields = 0,
+    this.halfServing = false,
     this.updateState = UpdateEnum.unchanged,
     this.shoppingLists = const [],
     this.household,
     this.inHouseholdRecipe,
-  }) : dynamicRecipe = recipe.withYields(selectedYields);
+  }) : dynamicRecipe =
+            recipe.withScale(scaleFactorFor(recipe, selectedYields, halfServing));
 
   RecipeState({
     required this.recipe,
@@ -175,7 +192,9 @@ final class RecipeState extends Equatable {
     this.household,
     this.inHouseholdRecipe,
   })  : selectedYields = selectedYields,
-        dynamicRecipe = recipe.withYields(selectedYields),
+        halfServing = false,
+        dynamicRecipe =
+            recipe.withScale(scaleFactorFor(recipe, selectedYields, false)),
         selectedItems =
             recipe.items.where((e) => !e.optional).map((e) => e.name).toSet();
 
@@ -183,6 +202,7 @@ final class RecipeState extends Equatable {
     Recipe? recipe,
     Set<String>? selectedItems,
     int? selectedYields,
+    bool? halfServing,
     UpdateEnum? updateState,
     List<ShoppingList>? shoppingLists,
     Household? household,
@@ -192,6 +212,7 @@ final class RecipeState extends Equatable {
         recipe: recipe ?? this.recipe,
         selectedItems: selectedItems ?? this.selectedItems,
         selectedYields: selectedYields ?? this.selectedYields,
+        halfServing: halfServing ?? this.halfServing,
         shoppingLists: shoppingLists ?? this.shoppingLists,
         updateState: updateState ?? this.updateState,
         household: household ?? this.household,
@@ -203,12 +224,27 @@ final class RecipeState extends Equatable {
         recipe,
         selectedItems,
         selectedYields,
+        halfServing,
         dynamicRecipe,
         shoppingLists,
         updateState,
         household,
         inHouseholdRecipe,
       ];
+
+  /// KitchenOwlPlus: factor from the recipe's servings to the selected ones,
+  /// or null when unscaled. Used for ingredients, markdown and cooking mode.
+  Fraction? get scaleFactor =>
+      scaleFactorFor(recipe, selectedYields, halfServing);
+
+  static Fraction? scaleFactorFor(
+      Recipe recipe, int? selectedYields, bool halfServing) {
+    final base = recipe.baseYields;
+    if (halfServing) return Fraction(1, 2 * base);
+    if (selectedYields == null || selectedYields <= 0) return null;
+    if (selectedYields == base) return null;
+    return Fraction(selectedYields, base);
+  }
 
   bool get isOwningHousehold =>
       household != null && recipe.householdId == household!.id;

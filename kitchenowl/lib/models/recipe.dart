@@ -137,16 +137,21 @@ class Recipe extends Model {
         household: this.household,
       );
 
+  /// KitchenOwlPlus: servings used as the base for scaling. Recipes saved
+  /// without servings (yields 0) count as 1 serving so they can still scale.
+  int get baseYields => yields > 0 ? yields : 1;
+
   Recipe withYields(int? yields) {
-    // A recipe without servings (yields 0) cannot be scaled: Fraction(x, 0)
-    // throws, e.g. when the planner opens it with the plan's yields.
-    if (yields == null || yields <= 0 || this.yields <= 0) return this;
-    if (yields == this.yields) return this;
+    if (yields == null || yields <= 0) return this;
+    return withScale(Fraction(yields, baseYields));
+  }
+
+  /// KitchenOwlPlus: scale every ingredient amount by [factor] (null = as is).
+  Recipe withScale(Fraction? factor) {
+    if (factor == null || factor.toDouble() == 1) return this;
 
     return copyWith(
-      items: items
-          .map((item) => item.withFactor(Fraction(yields, this.yields)))
-          .toList(),
+      items: items.map((item) => item.withFactor(factor)).toList(),
     );
   }
 

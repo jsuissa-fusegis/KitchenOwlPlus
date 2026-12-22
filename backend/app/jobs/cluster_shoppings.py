@@ -1,9 +1,32 @@
 from app import app
 from app.models import History
 
+import os
 import time
 from dbscan1d.core import DBSCAN1D
 import numpy as np
+
+# KitchenOwlPlus: default gap between two ticked-off items that still counts as
+# the same shopping trip (upstream's hard-coded 600 s).
+DEFAULT_TRIP_GAP_MINUTES = 10
+
+
+def tripGapSeconds() -> int:
+    """Max seconds between two ticked-off items in the same shopping trip.
+
+    Read from SHOPPING_TRIP_GAP_MINUTES so slow shoppers (long pauses between
+    ticks) can still have a trip recognized as one. Invalid or out-of-range
+    values fall back to the default rather than breaking the nightly job.
+    """
+    raw = os.getenv("SHOPPING_TRIP_GAP_MINUTES", "")
+    try:
+        minutes = int(raw)
+    except ValueError:
+        return DEFAULT_TRIP_GAP_MINUTES * 60
+    # Above a few hours, separate trips on the same day would merge into one.
+    if not 1 <= minutes <= 240:
+        return DEFAULT_TRIP_GAP_MINUTES * 60
+    return minutes * 60
 
 
 def clusterShoppings(shoppinglist_id: int) -> list | None:
@@ -18,7 +41,7 @@ def clusterShoppings(shoppinglist_id: int) -> list | None:
 
     timestamps = np.array(times)
     # time distance for items to be considered in one shopping action (in seconds)
-    eps = 600
+    eps = tripGapSeconds()
     # minimum size for clusters to be accepted
     min_samples = 5
     dbs = DBSCAN1D(eps=eps, min_samples=min_samples)

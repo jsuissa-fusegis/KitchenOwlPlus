@@ -1,6 +1,6 @@
 # Roadmap (KitchenOwlPlus fork)
 
-_Last updated: 2026-12-20_
+_Last updated: 2026-12-21_
 
 ## Vision
 Pull recipes from everywhere (websites, OneNote) into one KitchenOwl, then go from "pick recipes"
@@ -43,6 +43,25 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [ ] Pick several recipes → one merged shopping list (combine quantities)
 - [ ] "Can make / almost can make": rank recipes by missing ingredients
 
+### v0.5 - Everyday polish  (status: in progress)
+Quick wins:
+- [x] Planner: rename "Discover recipes" to "Discover Recipes from Other KitchenOwlers"
+- [x] Hide Balances: already possible with no code (Household settings → turn off Expenses)
+- [x] Manual category order: already exists (Household settings → Categories, drag; list sort "Category")
+- [x] Shopping-trip gap for algorithmic sorting: `SHOPPING_TRIP_GAP_MINUTES` env var (default 10 min *between ticks*)
+- [x] Recipes without servings default to 1; offer ½ as a serving amount when scaling
+- [x] Recipe page: show the photo at its natural shape (like the grid card), not a stretched banner
+Ingredients:
+- [ ] Keep each ingredient's original text (e.g. "3 cloves garlic, minced") and show it when editing the description
+- [ ] Prep notes per ingredient ("minced") from the parser + a "Prep" list on the recipe page
+- [ ] Search recipes by ingredient (feeds "what can I make" in v0.4)
+- [ ] Suggest tags from a recipe: vegan / vegetarian / main protein; pasta, soup, salad, appetizer, side, main (rule-based, free)
+Planner (Mealie-style):
+- [ ] Week/month calendar; drag or pick a day for each recipe
+- [ ] Non-recipe entries: title ("Bagel") + optional items, addable to the shopping list
+- [ ] Optional meal slots (breakfast/lunch/dinner/snack) per entry; "any time" by default
+- [ ] ½ servings in the planner (planner yields is an integer column today)
+
 ## Backlog / ideas
 - Upstream bug: marshmallow 4 ignores validator return values, so ~100 `validate=lambda ...` checks in API schemas never run (e.g. blank names accepted). Good upstream PR.
 - OneNote import: export (HTML/.docx or Microsoft Graph) → parse into recipes, LLM-assisted
@@ -65,3 +84,8 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - 2026-12-21 - Don't bypass bot protection on recipe sites - out of bounds; offer paste-import instead.
 - 2026-12-21 - Test fixtures are synthetic, not copies of recipe pages - public repo; avoid redistributing copyrighted content.
 - 2026-12-20 - Cloned over HTTPS with a repo-local `gh` credential helper - the local SSH key isn't registered with this GitHub account.
+- 2026-12-21 - Recipe types use existing tags (with suggested tags), not a new field - no schema change; tags already filter the recipe list.
+- 2026-12-21 - Phone use = the web app (PWA), not the official store apps - fork UI changes only reach the web build.
+- 2026-12-21 - Planner meal slots are optional per entry - plan "just dinner" on a day without filling in slots.
+- 2026-12-21 - Trip gap is an env var, not a household setting - one household; no schema/UI change. Upgrade to a setting if needed.
+- 2026-12-21 - ½ serving lives only in the client; recipe/planner yields stay integers - additive, no migration; planner ½ waits for the planner rework.

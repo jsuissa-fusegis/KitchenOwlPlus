@@ -26,4 +26,11 @@ void main() {
     expect(recipe.withYields(0), same(recipe));
     expect(recipe.withYields(2), same(recipe));
   });
+
+  test("a recipe without servings scales as 1 serving", () {
+    const recipe = Recipe(name: "foo", items: [tomato]);
+
+    expect(recipe.baseYields, 1);
+    expect(recipe.withYields(3).items.single.description, "6");
+  });
 }
