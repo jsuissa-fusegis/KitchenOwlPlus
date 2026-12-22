@@ -102,6 +102,13 @@ def daily():
 
 
 def halfHourly():
+    # KitchenOwlPlus: "not cooking" days from household calendars
+    try:
+        from app.service.calendar_sync import sync_all_feeds
+
+        sync_all_feeds()
+    except Exception:
+        app.logger.exception("Calendar sync job failed")
     # Remove expired Tokens
     Token.delete_expired_access()
     Token.delete_expired_refresh()

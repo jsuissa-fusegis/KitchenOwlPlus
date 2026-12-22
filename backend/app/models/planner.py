@@ -22,6 +22,11 @@ class Planner(Model, DbModelAuthorizeMixin):
     )
     cooking_date: Mapped[datetime] = db.Column(db.DateTime, primary_key=True)
     yields: Mapped[int] = db.Column(db.Integer)
+    # KitchenOwlPlus: meal slot (breakfast/lunch/dinner/snack; None = any time)
+    # and fractional servings (e.g. 0.5). "yields" keeps a whole number for
+    # clients that don't know "servings".
+    meal: Mapped[str | None] = db.Column(db.String(16), nullable=True)
+    servings: Mapped[float | None] = db.Column(db.Float, nullable=True)
     household_id: Mapped[int] = db.Column(
         db.Integer, db.ForeignKey("household.id"), nullable=False, index=True
     )
