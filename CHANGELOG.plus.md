@@ -41,6 +41,9 @@ Base: upstream `v0.9.1`.
   comment sections are ignored. The bookmarklet sends the page's notes too (re-drag it to update).
 - Household settings → Categories: pick an **emoji icon** when adding or renaming a category
   (stored as a prefix of the name, like the default categories).
+- Recipe search also finds recipes **by ingredient**, plural-insensitive ("mushrooms" finds
+  "Mushroom"); separate several with commas to require all ("mushroom, garlic"). Name matches
+  come first. Runs in the app on the loaded recipes, so it also works offline.
 - `SHOPPING_TRIP_GAP_MINUTES` (default 10, 1-240): the longest pause between two ticked-off items
   that still counts as one shopping trip for "Algorithmic" sorting.
 

@@ -1008,5 +1008,6 @@
   "ingredientPrepHint": "e.g. minced, chopped",
   "recipePrep": "Prep",
   "categoryIcon": "Icon",
-  "recipeNotes": "Notes"
+  "recipeNotes": "Notes",
+  "recipeSearchHint": "Recipe name or ingredients, e.g. mushroom, garlic"
 }

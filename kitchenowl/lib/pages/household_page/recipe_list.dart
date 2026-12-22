@@ -82,6 +82,8 @@ class _RecipeListPageState extends State<RecipeListPage> {
                 child: SearchTextField(
                   controller: searchController,
                   clearOnSubmit: false,
+                  // KitchenOwlPlus: names or ingredients
+                  hintText: AppLocalizations.of(context)!.recipeSearchHint,
                   onSearch: (s) => cubit.search(s),
                   textInputAction: TextInputAction.search,
                   suffix: !App.isOffline
