@@ -243,6 +243,13 @@ class ShoppinglistItem extends ItemWithDescription {
 class RecipeItem extends ItemWithDescription {
   final bool optional;
 
+  /// KitchenOwlPlus: the ingredient line as imported, e.g.
+  /// "3 cloves garlic, minced". Null for older or hand-made recipes.
+  final String? originalText;
+
+  /// KitchenOwlPlus: preparation note, e.g. "minced".
+  final String? prep;
+
   const RecipeItem({
     super.id,
     required super.name,
@@ -253,6 +260,8 @@ class RecipeItem extends ItemWithDescription {
     super.category,
     super.icon,
     this.optional = false,
+    this.originalText,
+    this.prep,
   });
 
   factory RecipeItem.fromJson(Map<String, dynamic> map) => RecipeItem(
@@ -265,6 +274,8 @@ class RecipeItem extends ItemWithDescription {
         optional: map['optional'],
         category:
             map['category'] != null ? Category.fromJson(map['category']) : null,
+        originalText: map['original_text'],
+        prep: map['prep'],
       );
 
   factory RecipeItem.fromItem({
@@ -289,6 +300,9 @@ class RecipeItem extends ItemWithDescription {
   Map<String, dynamic> toJson() => super.toJson()
     ..addAll({
       "optional": optional,
+      // KitchenOwlPlus: always sent so clearing the prep note saves
+      "original_text": originalText,
+      "prep": prep,
     });
 
   @override
@@ -298,6 +312,8 @@ class RecipeItem extends ItemWithDescription {
     Nullable<String>? icon,
     String? description,
     bool? optional,
+    Nullable<String>? originalText,
+    Nullable<String>? prep,
   }) =>
       RecipeItem(
         id: id,
@@ -309,6 +325,8 @@ class RecipeItem extends ItemWithDescription {
         ordering: ordering,
         isDefault: isDefault,
         defaultKey: defaultKey,
+        originalText: (originalText ?? Nullable(this.originalText)).value,
+        prep: (prep ?? Nullable(this.prep)).value,
       );
 
   RecipeItem withFactor(
@@ -353,5 +371,5 @@ class RecipeItem extends ItemWithDescription {
       );
 
   @override
-  List<Object?> get props => super.props + [optional];
+  List<Object?> get props => super.props + [optional, originalText, prep];
 }

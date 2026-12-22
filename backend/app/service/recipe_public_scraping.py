@@ -7,7 +7,11 @@ from urllib.parse import urljoin, urlparse
 from flask import current_app
 from html_text import extract_text
 from app.models.tag import Tag
-from app.service.ingredient_parsing import completion, parseIngredientsStream
+from app.service.ingredient_parsing import (
+    completion,
+    ingredientDetails,
+    parseIngredientsStream,
+)
 from app.service.recipe_import_formatting import clean_ingredients, scraped_instructions
 from app.models import Recipe, Item, Household
 from app.config import SUPPORTED_LANGUAGES
@@ -189,6 +193,8 @@ def scrapeHTMLStream(
     return {
         "recipe": recipe.obj_to_dict(),
         "items": items,
+        # KitchenOwlPlus: prep notes keyed like "items" (additive)
+        "ingredient_details": ingredientDetails(parsed_ingredients),
     }
 
 

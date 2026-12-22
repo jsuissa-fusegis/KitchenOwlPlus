@@ -367,6 +367,11 @@ class RecipeItems(Model):
     )
     description: Mapped[str] = db.Column("description", db.String())
     optional: Mapped[bool] = db.Column("optional", db.Boolean)
+    # KitchenOwlPlus: the ingredient line as imported (e.g. "3 cloves garlic,
+    # minced") and its preparation note ("minced"). Nullable: older recipes
+    # and clients that don't send them keep None.
+    original_text: Mapped[str | None] = db.Column(db.String(), nullable=True)
+    prep: Mapped[str | None] = db.Column(db.String(), nullable=True)
 
     item: Mapped["Item"] = cast(
         Mapped["Item"],
@@ -392,6 +397,11 @@ class RecipeItems(Model):
         res = self.item.obj_to_dict()
         res["description"] = getattr(self, "description")
         res["optional"] = getattr(self, "optional")
+        # KitchenOwlPlus: additive keys, only sent when set
+        if self.original_text:
+            res["original_text"] = self.original_text
+        if self.prep:
+            res["prep"] = self.prep
         res["created_at"] = getattr(self, "created_at")
         res["updated_at"] = getattr(self, "updated_at")
         return res

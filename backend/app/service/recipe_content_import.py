@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.models import Household, Item, Recipe
-from app.service.ingredient_parsing import parseIngredientsStream
+from app.service.ingredient_parsing import ingredientDetails, parseIngredientsStream
 from app.service.recipe_import_formatting import (
     Section,
     clean_ingredients,
@@ -346,6 +346,7 @@ def importTextStream(
     return {
         "recipe": recipe.obj_to_dict(),
         "items": _match_items(parsed_ingredients, household),
+        "ingredient_details": ingredientDetails(parsed_ingredients),
     }
 
 

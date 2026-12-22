@@ -69,9 +69,13 @@ class RecipeScrape extends Equatable {
   final Recipe recipe;
   final Map<String, RecipeItem?> items;
 
+  /// KitchenOwlPlus: preparation notes ("minced") keyed like [items].
+  final Map<String, String> prepNotes;
+
   const RecipeScrape({
     required this.recipe,
     required this.items,
+    this.prepNotes = const {},
   });
 
   factory RecipeScrape.fromJson(Map<String, dynamic> map) => RecipeScrape(
@@ -80,8 +84,14 @@ class RecipeScrape extends Equatable {
           (key, value) =>
               MapEntry(key, value != null ? RecipeItem.fromJson(value) : null),
         ),
+        prepNotes: {
+          for (final MapEntry(:key, :value)
+              in ((map['ingredient_details'] as Map<String, dynamic>?) ?? {})
+                  .entries)
+            if (value is Map && value['prep'] is String) key: value['prep'],
+        },
       );
 
   @override
-  List<Object?> get props => [recipe, items];
+  List<Object?> get props => [recipe, items, prepNotes];
 }

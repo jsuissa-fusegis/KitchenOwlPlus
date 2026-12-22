@@ -6,7 +6,6 @@ import 'package:kitchenowl/cubits/household_add_update/household_add_update_cubi
 import 'package:kitchenowl/enums/views_enum.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/widgets/language_bottom_sheet.dart';
-import 'package:reorderables/reorderables.dart';
 import 'package:world_countries/world_countries.dart';
 
 import 'view_settings_list_tile.dart';
@@ -50,20 +49,38 @@ class SliverHouseholdFeatureSettings<
             ),
           ),
         ),
+        // KitchenOwlPlus: Flutter's ReorderableListView instead of the
+        // reorderables package's ReorderableColumn, which throws a null check
+        // on current Flutter (3.50) and renders as a grey box that hides the
+        // rest of the page.
         BlocBuilder<Cubit, State>(
-          builder: (context, state) => ReorderableColumn(
-            onReorder: BlocProvider.of<Cubit>(context).reorderView,
-            children: state.viewOrdering
-                .sublist(0, state.viewOrdering.length - 1)
-                .map(
-                  (view) => ViewSettingsListTile<Cubit>(
+          builder: (context, state) {
+            final views = state.viewOrdering
+                .sublist(0, state.viewOrdering.length - 1);
+            return ReorderableListView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              // Keep upstream's "long press to reorder" behaviour.
+              buildDefaultDragHandles: false,
+              onReorder: (oldIndex, newIndex) {
+                // Flutter reports the index before removal; the cubit
+                // expects the final position.
+                if (newIndex > oldIndex) newIndex -= 1;
+                BlocProvider.of<Cubit>(context).reorderView(oldIndex, newIndex);
+              },
+              children: [
+                for (final (i, view) in views.indexed)
+                  ReorderableDelayedDragStartListener(
                     key: ValueKey(view),
-                    view: view,
-                    isActive: state.isViewActive(view),
+                    index: i,
+                    child: ViewSettingsListTile<Cubit>(
+                      view: view,
+                      isActive: state.isViewActive(view),
+                    ),
                   ),
-                )
-                .toList(),
-          ),
+              ],
+            );
+          },
         ),
         Center(child: Text(AppLocalizations.of(context)!.longPressToReorder)),
         const SizedBox(height: 8),

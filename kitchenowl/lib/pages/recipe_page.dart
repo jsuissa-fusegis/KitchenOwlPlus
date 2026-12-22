@@ -20,6 +20,7 @@ import 'package:kitchenowl/widgets/recipe_photo_card.dart';
 import 'package:kitchenowl/widgets/recipe_source_chip.dart';
 import 'package:kitchenowl/widgets/report_dialog.dart';
 import 'package:kitchenowl/widgets/servings_selector.dart';
+import 'package:kitchenowl/widgets/sliver_recipe_prep_list.dart';
 import 'package:kitchenowl/widgets/sliver_with_pinned_footer.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
 import 'package:sliver_tools/sliver_tools.dart';
@@ -270,6 +271,8 @@ class _RecipePageState extends State<RecipePage> {
                     onLongPressed:
                         const Nullable<void Function(RecipeItem)>.empty(),
                   ),
+                // KitchenOwlPlus: prep notes ("garlic, 3 cloves: minced")
+                SliverRecipePrepList(items: state.dynamicRecipe.items),
               ]),
               footer: Container(
                 color: Theme.of(context).colorScheme.surface,
