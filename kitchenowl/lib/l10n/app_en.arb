@@ -1046,5 +1046,6 @@
   "calendarSyncLastSync": "Last synced",
   "calendarSyncInvalid": "Paste the calendar's secret address in iCal format (starts with https://).",
   "calendarSyncForbidden": "Only household admins can change calendar sync.",
-  "calendarSyncFailed": "Couldn't save. Are you online?"
+  "calendarSyncFailed": "Couldn't save. Are you online?",
+  "dragToReorder": "Drag to reorder"
 }

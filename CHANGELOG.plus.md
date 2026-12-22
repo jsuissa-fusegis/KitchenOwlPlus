@@ -76,6 +76,9 @@ Base: upstream `v0.9.1`.
   KitchenOwlers" (English).
 
 ### Fixed
+- Household settings → Categories: drag a category by its ≡ handle to reorder it right away.
+  With a mouse, dragging the row itself started swipe-to-delete, and the press-and-hold reorder
+  was easy to miss (it still works).
 - Import review: the ingredient page opened from an ingredient ("…" / long press) now shows the
   original line and prep note too (before, only after saving the recipe).
 - Household settings: the Features list (shopping list / recipes / planner / balances switches)
