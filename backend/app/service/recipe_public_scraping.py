@@ -13,6 +13,7 @@ from app.service.ingredient_parsing import (
     parseIngredientsStream,
 )
 from app.service.recipe_import_formatting import clean_ingredients, scraped_instructions
+from app.service.recipe_notes import append_notes
 from app.models import Recipe, Item, Household
 from app.config import SUPPORTED_LANGUAGES
 
@@ -163,7 +164,8 @@ def scrapeHTMLStream(
         RecipeScrapersExceptions,
     ):
         pass
-    recipe.description = description
+    # KitchenOwlPlus: the cook's notes aren't in JSON-LD; take them from the HTML
+    recipe.description = append_notes(description, html)
     recipe.photo = fixRelativeUrl(scraper.image(), url)
     recipe.source = url
     items = {}

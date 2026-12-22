@@ -33,6 +33,9 @@ class RecipePage extends StatefulWidget {
   final int? selectedYields;
   final bool showHousehold;
 
+  /// KitchenOwlPlus: start at half a serving (from a ½-serving plan).
+  final bool halfServing;
+
   const RecipePage({
     super.key,
     required this.recipe,
@@ -40,6 +43,7 @@ class RecipePage extends StatefulWidget {
     this.updateOnPlanningEdit = false,
     this.selectedYields,
     this.showHousehold = true,
+    this.halfServing = false,
   });
 
   @override
@@ -57,6 +61,7 @@ class _RecipePageState extends State<RecipePage> {
       widget.recipe,
       widget.selectedYields,
     );
+    if (widget.halfServing) cubit.setHalfServing();
   }
 
   @override

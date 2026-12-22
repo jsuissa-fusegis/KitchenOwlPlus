@@ -28,17 +28,47 @@ Base: upstream `v0.9.1`.
   CAPTCHA (older clients ignore it). Challenge pages are no longer sent to the LLM fallback.
 
 - Recipe page: **½** serving option (step down from 1). Planning a recipe at ½ saves it as 1
-  serving, because planner servings are whole numbers for now.
+  serving; set ½ on the plan itself in the planner (entry menu → Yields).
 - Recipe ingredients keep their **original line** ("3 cloves garlic, minced") and a **prep note**
   ("minced"). The ingredient page shows the original line (selectable, with a copy button) and
   an editable Prep field; the recipe page lists all prep notes under **Prep** ("garlic, 3 cloves:
   minced"), with scaled amounts. API: optional `original_text`/`prep` on recipe items (omitted
   by older clients = unchanged); imports return `ingredient_details` with the parser's prep notes.
   Migration `a1b2c3d4e5f6` adds two nullable columns to `recipe_items`. Only new imports get them.
+- Recipe **notes** ("*Cashew Cream: ...", "Makes 12 cups.") are imported from URL, HTML and
+  bookmarklet imports as a **Notes** section at the end of the recipe. They come from recipe-plugin
+  notes boxes (WP Recipe Maker, Tasty, Mediavine, ...) or a "Notes" heading in the recipe card;
+  comment sections are ignored. The bookmarklet sends the page's notes too (re-drag it to update).
+- Household settings → Categories: pick an **emoji icon** when adding or renaming a category
+  (stored as a prefix of the name, like the default categories).
+- Recipe search also finds recipes **by ingredient**, plural-insensitive ("mushrooms" finds
+  "Mushroom"); separate several with commas to require all ("mushroom, garlic"). Name matches
+  come first. Runs in the app on the loaded recipes, so it also works offline.
+- Recipe editor: **suggested tags** from the name and ingredients: Vegan / Vegetarian, main
+  protein (Beef, Pork, Lamb, Poultry, Seafood, Tofu, Beans & legumes) and dish type (Pasta, Soup,
+  Salad, Appetizer, Side dish, Main dish). Tap to apply; nothing is applied automatically.
+  Keyword rules, free and offline (no AI).
+- **Meal planner calendar**: a week view (Sunday first; 7 columns on wide screens, a list of
+  days on narrow ones) with a "Not scheduled" tray. Each day has a **+** to add a recipe or a
+  **note** ("Bagel", "Leftovers") with optional shopping items; note items show up in the
+  planner's "add to shopping list" screen next to recipe ingredients.
+- **Meal slots**, optional per entry: Breakfast, Lunch, Dinner, Snack, or Any time (default).
+- Move plans by **drag and drop** (long press on phones) onto any day/meal, or with
+  **Move to…** in the entry's menu. Planned recipes can be set to **½** (or any) servings.
+- **Calendar sync**: paste a calendar's *secret iCal address* (Google Calendar → Settings →
+  Integrate calendar). Events in the next 6 weeks whose title contains a "not cooking" word
+  (eat out, order in, leftovers, takeout, ...; editable) become a **dinner** note with the
+  event's title, so empty dinners are the ones left to plan. Synced every 30 minutes and on
+  demand; synced notes follow the event (moved/removed with it); past days are kept.
+- API (additive): `meal` and `servings` on planner entries; `POST planner/recipe/<id>/plan`
+  (move/meal/servings); `planner/notes` CRUD; `planner/calendar` (+ `/sync`). Migration
+  `b2c3d4e5f6a7`. New dependencies: `icalendar`, `recurring-ical-events` (pip-audit clean).
 - `SHOPPING_TRIP_GAP_MINUTES` (default 10, 1-240): the longest pause between two ticked-off items
   that still counts as one shopping trip for "Algorithmic" sorting.
 
 ### Changed
+- Meal planner: the list of planned recipes is replaced by the week calendar (recent and
+  suggested recipes stay below it). The official mobile apps still see recipe plans (not notes).
 - Recipes without a servings count are treated as 1 serving, so they can be scaled.
 - Recipe page shows the photo as a 4:3 card (max 560 px wide, tap for full size) instead of a
   stretched full-width banner.
@@ -46,6 +76,8 @@ Base: upstream `v0.9.1`.
   KitchenOwlers" (English).
 
 ### Fixed
+- Import review: the ingredient page opened from an ingredient ("…" / long press) now shows the
+  original line and prep note too (before, only after saving the recipe).
 - Household settings: the Features list (shopping list / recipes / planner / balances switches)
   and the Categories page showed a grey box, hiding everything below it (Items, Categories,
   Tags...). The `reorderables` package throws on current Flutter (3.50); both lists now use

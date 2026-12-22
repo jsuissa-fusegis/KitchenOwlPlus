@@ -6,6 +6,7 @@ from app.helpers import validate_args, authorize_household
 from app.models import Recipe, RecipeHistory, Planner
 from .schemas import AddPlannedRecipe, RemovePlannedRecipe
 from datetime import datetime, timedelta, timezone, date
+import math
 
 
 plannerHousehold = Blueprint("planner", __name__)
@@ -104,6 +105,11 @@ def addPlannedRecipe(args, household_id):
         planner.cooking_date = datetime.combine(cooking_date, datetime.min.time())
         if "yields" in args:
             planner.yields = args["yields"]
+        # KitchenOwlPlus: meal slot and fractional servings
+        planner.meal = args.get("meal")
+        if args.get("servings"):
+            planner.servings = args["servings"]
+            planner.yields = math.ceil(args["servings"])
         planner.save()
 
         RecipeHistory.create_added(recipe, household_id)

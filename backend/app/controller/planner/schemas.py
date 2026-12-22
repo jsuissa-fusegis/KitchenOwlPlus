@@ -1,5 +1,5 @@
 from marshmallow import fields, Schema, EXCLUDE
-from marshmallow.validate import Range
+from marshmallow.validate import OneOf, Range
 
 
 class AddPlannedRecipe(Schema):
@@ -14,6 +14,11 @@ class AddPlannedRecipe(Schema):
         validate=Range(min=0, min_inclusive=True, max=6, max_inclusive=True)
     )
     yields = fields.Integer()
+    # KitchenOwlPlus: meal slot and fractional servings (optional)
+    meal = fields.String(
+        allow_none=True, validate=OneOf(("breakfast", "lunch", "dinner", "snack"))
+    )
+    servings = fields.Float(allow_none=True, validate=Range(min=0.01, max=1000))
 
 
 class RemovePlannedRecipe(Schema):

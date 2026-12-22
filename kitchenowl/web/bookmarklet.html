@@ -41,6 +41,8 @@
     <li>Open a recipe page and click <strong>Send to KitchenOwl</strong> in your bookmarks bar.</li>
     <li>A new tab opens with the import screen. Check the ingredients and save.</li>
   </ol>
+  <p>It also sends the recipe's <strong>Notes</strong> section when the page has one.
+     If you added this bookmark before, drag it again to get the newer version.</p>
   <p>If the page has no structured recipe data, the bookmarklet sends the page text instead.
      Tip: select just the recipe part of the page before clicking for a cleaner result.</p>
   <p>On phones, bookmarklets are awkward. Use <strong>Paste recipe</strong> in the app instead.</p>
@@ -60,6 +62,38 @@
     var html = scripts.map(function (t) {
       return '<script type="application/ld+json">' + t + '<\/script>';
     }).join('\n');
+    var notes = findNotes();
+    if (notes) {
+      html += '\n<div data-kitchenowl-notes>' + notes
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>') + '</div>';
+    }
+    function inComments(el) {
+      return !!el.closest('[id*=comment],[class*=comment]');
+    }
+    function findNotes() {
+      var box = document.querySelector(
+        '.wprm-recipe-notes,.tasty-recipes-notes,.mv-create-notes,.recipe-notes,.recipe-card-notes');
+      if (box && !inComments(box)) return (box.innerText || '').slice(0, 4000);
+      var re = /^(recipe |cook'?s |chef'?s )?(notes?|tips?)\s*:?$/i;
+      var els = document.querySelectorAll('h1,h2,h3,h4,h5,h6,p,strong,b,div,span,dt');
+      for (var i = els.length - 1; i >= 0; i--) {
+        var el = els[i];
+        if (!re.test((el.innerText || '').trim()) || inComments(el)) continue;
+        var node = el;
+        while (!node.nextElementSibling && node.parentElement) node = node.parentElement;
+        var out = [];
+        var sib = node.nextElementSibling;
+        while (sib && out.join('\n').length < 4000) {
+          if (/^H[1-6]$/.test(sib.tagName)) break;
+          var t = (sib.innerText || '').trim();
+          if (t) out.push(t);
+          sib = sib.nextElementSibling;
+        }
+        if (out.length) return out.join('\n');
+      }
+      return '';
+    }
     var payload = { u: location.href };
     if (scripts.length && html.length <= MAX_HTML) {
       payload.h = html;

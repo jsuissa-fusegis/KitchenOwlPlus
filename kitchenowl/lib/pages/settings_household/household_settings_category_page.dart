@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
+import 'package:kitchenowl/widgets/category_name_dialog.dart';
 import 'package:kitchenowl/widgets/dismissible_card.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
@@ -31,11 +32,10 @@ class HouseholdSettingsCategoryPage extends StatelessWidget {
                   final res = await showDialog<String>(
                     context: context,
                     builder: (BuildContext context) {
-                      return TextDialog(
+                      // KitchenOwlPlus: name + emoji icon picker
+                      return CategoryNameDialog(
                         title: AppLocalizations.of(context)!.addCategory,
                         doneText: AppLocalizations.of(context)!.add,
-                        hintText: AppLocalizations.of(context)!.name,
-                        isInputValid: (s) => s.trim().isNotEmpty,
                       );
                     },
                   );
@@ -202,14 +202,12 @@ class HouseholdSettingsCategoryPage extends StatelessWidget {
         final res = await showDialog<String>(
           context: context,
           builder: (BuildContext context) {
-            return TextDialog(
+            // KitchenOwlPlus: name + emoji icon picker
+            return CategoryNameDialog(
               title: AppLocalizations.of(context)!.categoryEdit,
               doneText: AppLocalizations.of(context)!.rename,
-              hintText: AppLocalizations.of(context)!.name,
-              initialText: categories.elementAt(categoryIndex).name,
-              isInputValid: (s) =>
-                  s.trim().isNotEmpty &&
-                  s != categories.elementAt(categoryIndex).name,
+              initialName: categories.elementAt(categoryIndex).name,
+              isValid: (s) => s != categories.elementAt(categoryIndex).name,
             );
           },
         );

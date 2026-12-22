@@ -1,4 +1,5 @@
 import 'package:kitchenowl/models/household.dart';
+import 'package:kitchenowl/helpers/recipe_ingredient_search.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/tag.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
@@ -94,12 +95,14 @@ class TransactionRecipeSearchRecipes extends Transaction<List<Recipe>> {
   @override
   Future<List<Recipe>> runLocal() async {
     final recipes = await MemStorage.getInstance().readRecipes(household) ?? [];
-    return extractAllSorted<Recipe>(
+    final byName = extractAllSorted<Recipe>(
       query: query,
       choices: recipes,
       cutoff: 50,
       getter: (recipe) => recipe.name,
     ).map((e) => e.choice).toList();
+    // KitchenOwlPlus: also find recipes by ingredient ("mushroom, garlic")
+    return withIngredientMatches(query, byName, recipes);
   }
 
   @override

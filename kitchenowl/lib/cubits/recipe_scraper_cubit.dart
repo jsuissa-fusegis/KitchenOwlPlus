@@ -53,7 +53,8 @@ class RecipeScraperCubit extends Cubit<RecipeScraperState> {
     final _state = state;
     if (_state is RecipeScraperLoadedState) {
       final map = Map.of(_state.items);
-      map[key] = item;
+      // KitchenOwlPlus: a newly picked item gets the line's text and prep too
+      map[key] = item == null ? null : _state.withDetails(key, item);
       emit(_state.copyWith(items: map));
     }
   }
@@ -113,12 +114,37 @@ class RecipeScraperLoadedState extends RecipeScraperState {
         items = scrape.items.map(
           (key, value) => MapEntry(
             key,
-            value?.withFactor(
-              1.toFraction(),
-              addDescriptionWhenEmpty: false,
-            ),
+            value == null
+                ? null
+                // KitchenOwlPlus: attach the line and prep note right away,
+                // so the ingredient page shows them during the review.
+                : _withDetailsFor(
+                    scrape.recipe,
+                    scrape.prepNotes,
+                    key,
+                    value.withFactor(
+                      1.toFraction(),
+                      addDescriptionWhenEmpty: false,
+                    ),
+                  ),
           ),
         );
+
+  /// KitchenOwlPlus: [item] with the imported line ([key]) as its original
+  /// text and the parser's prep note, unless it already has them.
+  RecipeItem withDetails(String key, RecipeItem item) =>
+      _withDetailsFor(recipe, prepNotes, key, item);
+
+  static RecipeItem _withDetailsFor(Recipe recipe,
+      Map<String, String> prepNotes, String key, RecipeItem item) {
+    // Keys of a KitchenOwl-to-KitchenOwl copy are "name description", not
+    // real lines; those items already carry their own values.
+    if (recipe.source.startsWith("kitchenowl://")) return item;
+    return item.copyWith(
+      originalText: Nullable(item.originalText ?? key),
+      prep: Nullable(item.prep ?? prepNotes[key]),
+    );
+  }
 
   RecipeScraperLoadedState copyWith({
     Recipe? recipe,
@@ -135,17 +161,9 @@ class RecipeScraperLoadedState extends RecipeScraperState {
   /// The recipe to save: matched ingredients only, one per item name.
   Recipe toRecipe() {
     // KitchenOwlPlus: keep each ingredient's imported line and prep note.
-    // Keys of a KitchenOwl-to-KitchenOwl copy are "name description", not
-    // real lines; those items already carry their own values.
-    final fromOtherKitchenOwl = recipe.source.startsWith("kitchenowl://");
     final recipeItems = items.entries
         .where((e) => e.value != null)
-        .map((e) => fromOtherKitchenOwl
-            ? e.value!
-            : e.value!.copyWith(
-                originalText: Nullable(e.value!.originalText ?? e.key),
-                prep: Nullable(e.value!.prep ?? prepNotes[e.key]),
-              ))
+        .map((e) => withDetails(e.key, e.value!))
         .fold<List<RecipeItem>>(
       [],
       (l, e) => l.map((o) => o.name).contains(e.name) ? l : l + [e],

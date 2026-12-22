@@ -1,6 +1,6 @@
 # Roadmap (KitchenOwlPlus fork)
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-22_
 
 ## Vision
 Pull recipes from everywhere (websites, OneNote) into one KitchenOwl, then go from "pick recipes"
@@ -43,7 +43,7 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [ ] Pick several recipes → one merged shopping list (combine quantities)
 - [ ] "Can make / almost can make": rank recipes by missing ingredients
 
-### v0.5 - Everyday polish  (status: in progress)
+### v0.5 - Everyday polish  (status: done, testing locally)
 Quick wins:
 - [x] Planner: rename "Discover recipes" to "Discover Recipes from Other KitchenOwlers"
 - [x] Hide Balances: Household settings → Features → turn off Balances (needed the grey-box fix below)
@@ -55,15 +55,23 @@ Quick wins:
 Ingredients:
 - [x] Keep each ingredient's original text (e.g. "3 cloves garlic, minced") and show it when editing the description
 - [x] Prep notes per ingredient ("minced") from the parser + a "Prep" list on the recipe page
-- [ ] Search recipes by ingredient (feeds "what can I make" in v0.4)
-- [ ] Suggest tags from a recipe: vegan / vegetarian / main protein; pasta, soup, salad, appetizer, side, main (rule-based, free)
+- [x] Show original line + prep on the ingredient page during import review
+- [x] Import recipe notes into a Notes section (URL/HTML/bookmarklet; text import already did)
+- [x] Emoji icons for categories (add/rename dialog)
+- [x] Search recipes by ingredient, comma = all of them (feeds "what can I make" in v0.4)
+- [x] Suggest tags from a recipe: vegan / vegetarian / main protein; pasta, soup, salad, appetizer, side, main (rule-based, free)
 Planner (Mealie-style):
-- [ ] Week/month calendar; drag or pick a day for each recipe
-- [ ] Non-recipe entries: title ("Bagel") + optional items, addable to the shopping list
-- [ ] Optional meal slots (breakfast/lunch/dinner/snack) per entry; "any time" by default
-- [ ] ½ servings in the planner (planner yields is an integer column today)
+- [x] Week calendar (Sunday first); drag and drop + Move to… for days and meals
+- [x] Non-recipe entries: title ("Bagel") + optional items, addable to the shopping list
+- [x] Optional meal slots (breakfast/lunch/dinner/snack) per entry; "any time" by default
+- [x] ½ servings in the planner (new `servings` column; `yields` rounded up for old clients)
+- [x] Google Calendar sync: "not cooking" events (eat out, leftovers, ...) become dinner notes
 
 ## Backlog / ideas
+- `pillow` 13.0.0 has CVE-2026-137940 (no fixed release yet; upstream dependency) - upgrade when a fix ships
+- Planner: direct URL load of /planner can hide the add-to-shopping-list button until the household reloads (upstream behaviour)
+- Planner: same recipe twice on one day isn't possible (upstream primary key); use a note ("Leftovers: ...")
+- Calendar sync: also mark "cook" days / show the calendar's other events
 - Drop the unused `reorderables` dependency (left in pubspec to keep the lockfile in sync with upstream); report the Flutter 3.50 breakage upstream
 - LLM ingredient parsing: also return prep notes (only the free NLP parser does today)
 - Upstream bug: marshmallow 4 ignores validator return values, so ~100 `validate=lambda ...` checks in API schemas never run (e.g. blank names accepted). Good upstream PR.
@@ -96,3 +104,12 @@ Planner (Mealie-style):
 - 2026-12-21 - Prep notes sent as a separate `ingredient_details` map in import responses - unmatched ingredients are null in `items`, and older clients expect that shape.
 - 2026-12-21 - Replace `reorderables` widgets with Flutter's built-in reorderable lists in the two places used - package is unmaintained and broken on Flutter 3.50; built-ins need no dependency.
 - 2026-12-21 - Fork DB migrations sit on upstream's head - after an upstream sync that adds migrations, add an Alembic merge revision.
+- 2026-12-22 - Recipe notes go into the description as a "**Notes**" section, not a new field - same as the text importer; shows in the app and in exports with no schema/API change.
+- 2026-12-22 - Category icons stay an emoji prefix of the name - upstream's defaults already do this; no schema change and the official apps show them too.
+- 2026-12-22 - Ingredient search runs in the app, not the server - upstream's recipe search is already client-side over loaded recipes (which include ingredients); works offline, no API change.
+- 2026-12-22 - Vegan recipes are also suggested "Vegetarian" - a Vegetarian filter then finds vegan recipes too.
+- 2026-12-22 - Meal slots are a `meal` column, not times of day - user cares about "lunch", not the hour; keeps upstream's planner rows readable by the official apps.
+- 2026-12-22 - Recipe plans stay in upstream's `planner` table (+ meal/servings columns); notes get a new table - official apps keep seeing recipe plans; additive migration.
+- 2026-12-22 - Calendar sync reads the secret iCal address, not the Google Calendar API - no OAuth app, no Google Cloud project, free; read-only. Tradeoff: the address is a secret that grants read access to the whole calendar, so the API never returns it and it's never logged.
+- 2026-12-22 - Synced "not cooking" notes are owned by the sync - they follow the event; edit the event, not the note. Past days are kept as history.
+- 2026-12-22 - No plain "delivery" keyword by default - matches "Furniture delivery"; "food delivery" instead.

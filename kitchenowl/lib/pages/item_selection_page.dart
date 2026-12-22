@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/cubits/item_selection_cubit.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/kitchenowl.dart';
+// KitchenOwlPlus: "½" servings in plan headers
+import 'package:kitchenowl/widgets/meal_plan/meal_plan_dialogs.dart' show formatServings;
 import 'package:kitchenowl/models/planner.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 
@@ -69,7 +71,7 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
                 SliverToBoxAdapter(
                   child: CheckboxListTile(
                     title: Text(
-                      '${plan.recipe.name}${plan.yields != null ? " (${plan.yields} ${AppLocalizations.of(context)!.yields})" : ""}:',
+                      '${plan.recipe.name}${plan.displayServings != null ? " (${formatServings(plan.displayServings!)} ${AppLocalizations.of(context)!.yields})" : ""}:',
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     value: state.selectedItems[plan]!

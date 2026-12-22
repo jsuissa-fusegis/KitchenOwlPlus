@@ -102,4 +102,33 @@ void main() {
     expect(garlic.originalText, isNull);
     expect(garlic.prep, "minced");
   });
+
+  test("Review screen items carry their line and prep before saving", () {
+    final state = RecipeScraperLoadedState.fromScrape(RecipeScrape.fromJson({
+      "recipe": {
+        "name": "Bread",
+        "description": "",
+        "source": "https://example.com/bread"
+      },
+      "items": {
+        "3 cloves garlic, minced": {
+          "id": 1,
+          "name": "garlic",
+          "description": "3 cloves",
+          "optional": false
+        },
+        "1 onion": null,
+      },
+      "ingredient_details": {
+        "3 cloves garlic, minced": {"prep": "minced"},
+      },
+    }));
+    final garlic = state.items["3 cloves garlic, minced"]!;
+    expect(garlic.originalText, "3 cloves garlic, minced");
+    expect(garlic.prep, "minced");
+
+    // Picking an item for an unmatched line attaches that line too.
+    final picked = state.withDetails("1 onion", const RecipeItem(name: "onion"));
+    expect(picked.originalText, "1 onion");
+  });
 }
