@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fraction/fraction.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
+import 'package:kitchenowl/models/nullable.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/recipe_import_content.dart';
 import 'package:kitchenowl/models/recipe_scrape.dart';
@@ -64,19 +65,7 @@ class RecipeScraperCubit extends Cubit<RecipeScraperState> {
 
   Recipe? getRecipe() {
     if (!hasValidRecipe()) return null;
-    final items = (state as RecipeScraperLoadedState)
-        .items
-        .values
-        .where((e) => e != null)
-        .cast<RecipeItem>()
-        .fold<List<RecipeItem>>(
-      [],
-      (l, e) => l.map((o) => o.name).contains(e.name) ? l : l + [e],
-    ).toList();
-
-    return (state as RecipeScraperLoadedState).recipe.copyWith(
-          items: items,
-        );
+    return (state as RecipeScraperLoadedState).toRecipe();
   }
 }
 
@@ -109,13 +98,18 @@ class RecipeScraperLoadedState extends RecipeScraperState {
   final Recipe recipe;
   final Map<String, RecipeItem?> items;
 
+  /// KitchenOwlPlus: preparation notes keyed like [items].
+  final Map<String, String> prepNotes;
+
   const RecipeScraperLoadedState({
     required this.recipe,
     required this.items,
+    this.prepNotes = const {},
   });
 
   RecipeScraperLoadedState.fromScrape(RecipeScrape scrape)
       : recipe = scrape.recipe,
+        prepNotes = scrape.prepNotes,
         items = scrape.items.map(
           (key, value) => MapEntry(
             key,
@@ -133,10 +127,33 @@ class RecipeScraperLoadedState extends RecipeScraperState {
       RecipeScraperLoadedState(
         recipe: recipe ?? this.recipe,
         items: items ?? this.items,
+        prepNotes: prepNotes,
       );
 
   bool isValid() => true;
 
+  /// The recipe to save: matched ingredients only, one per item name.
+  Recipe toRecipe() {
+    // KitchenOwlPlus: keep each ingredient's imported line and prep note.
+    // Keys of a KitchenOwl-to-KitchenOwl copy are "name description", not
+    // real lines; those items already carry their own values.
+    final fromOtherKitchenOwl = recipe.source.startsWith("kitchenowl://");
+    final recipeItems = items.entries
+        .where((e) => e.value != null)
+        .map((e) => fromOtherKitchenOwl
+            ? e.value!
+            : e.value!.copyWith(
+                originalText: Nullable(e.value!.originalText ?? e.key),
+                prep: Nullable(e.value!.prep ?? prepNotes[e.key]),
+              ))
+        .fold<List<RecipeItem>>(
+      [],
+      (l, e) => l.map((o) => o.name).contains(e.name) ? l : l + [e],
+    ).toList();
+
+    return recipe.copyWith(items: recipeItems);
+  }
+
   @override
-  List<Object?> get props => [recipe, items];
+  List<Object?> get props => [recipe, items, prepNotes];
 }

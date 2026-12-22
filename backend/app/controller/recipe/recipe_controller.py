@@ -122,7 +122,11 @@ def addRecipe(args, household_id):
             if not item:
                 item = Item.create_by_name(household_id, recipeItem["name"])
             con = RecipeItems(
-                description=recipeItem["description"], optional=recipeItem["optional"]
+                description=recipeItem["description"],
+                optional=recipeItem["optional"],
+                # KitchenOwlPlus
+                original_text=recipeItem.get("original_text"),
+                prep=recipeItem.get("prep"),
             )
             con.item = item
             con.recipe = recipe
@@ -184,10 +188,17 @@ def updateRecipe(args, id):  # noqa: C901
                     con.description = recipeItem["description"]
                 if "optional" in recipeItem:
                     con.optional = recipeItem["optional"]
+                # KitchenOwlPlus: only overwrite when the client sends them
+                if "original_text" in recipeItem:
+                    con.original_text = recipeItem["original_text"]
+                if "prep" in recipeItem:
+                    con.prep = recipeItem["prep"]
             else:
                 con = RecipeItems(
                     description=recipeItem["description"],
                     optional=recipeItem["optional"],
+                    original_text=recipeItem.get("original_text"),
+                    prep=recipeItem.get("prep"),
                 )
             con.item = item
             con.recipe = recipe

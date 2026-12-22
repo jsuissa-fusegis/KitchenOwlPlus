@@ -5,7 +5,6 @@ import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.da
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/widgets/dismissible_card.dart';
-import 'package:reorderables/reorderables.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
 enum _CategoryAction {
@@ -61,16 +60,26 @@ class HouseholdSettingsCategoryPage extends StatelessWidget {
                   );
                 }
 
-                return ReorderableSliverList(
-                  onReorder: BlocProvider.of<HouseholdUpdateCubit>(context)
-                      .reorderCategory,
-                  buildDraggableFeedback: (_, c, w) => ConstrainedBox(
-                    constraints: c,
-                    child: w,
-                  ),
-                  delegate: ReorderableSliverChildBuilderDelegate(
-                    childCount: state.categories.length,
-                    (context, i) => DismissibleCard(
+                // KitchenOwlPlus: Flutter's SliverReorderableList instead of
+                // the reorderables package, which throws a null check on
+                // current Flutter (3.50) and renders as a grey box.
+                return SliverReorderableList(
+                  onReorder: (oldIndex, newIndex) {
+                    // Flutter reports the index before removal; the cubit
+                    // expects the final position.
+                    if (newIndex > oldIndex) newIndex -= 1;
+                    BlocProvider.of<HouseholdUpdateCubit>(context)
+                        .reorderCategory(oldIndex, newIndex);
+                  },
+                  itemCount: state.categories.length,
+                  // Long press to drag, as before.
+                  itemBuilder: (context, i) =>
+                      ReorderableDelayedDragStartListener(
+                    key: ValueKey<String>(
+                      state.categories.elementAt(i).name,
+                    ),
+                    index: i,
+                    child: DismissibleCard(
                       key: ValueKey<String>(
                         state.categories.elementAt(i).name,
                       ),

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:fraction/fraction.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
@@ -17,8 +16,11 @@ import 'package:kitchenowl/pages/recipe_cooking_page.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
 import 'package:kitchenowl/widgets/recipe_markdown_body.dart';
+import 'package:kitchenowl/widgets/recipe_photo_card.dart';
 import 'package:kitchenowl/widgets/recipe_source_chip.dart';
 import 'package:kitchenowl/widgets/report_dialog.dart';
+import 'package:kitchenowl/widgets/servings_selector.dart';
+import 'package:kitchenowl/widgets/sliver_recipe_prep_list.dart';
 import 'package:kitchenowl/widgets/sliver_with_pinned_footer.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
 import 'package:sliver_tools/sliver_tools.dart';
@@ -86,6 +88,14 @@ class _RecipePageState extends State<RecipePage> {
           },
           builder: (context, state) {
             final left = <Widget>[
+              if (state.recipe.image?.isNotEmpty ?? false)
+                SliverToBoxAdapter(
+                  child: RecipePhotoCard(
+                    title: state.recipe.name,
+                    image: state.recipe.image!,
+                    imageHash: state.recipe.imageHash,
+                  ),
+                ),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                 sliver: SliverList(
@@ -196,7 +206,7 @@ class _RecipePageState extends State<RecipePage> {
 
             final right = SliverWithPinnedFooter(
               sliver: SliverMainAxisGroup(slivers: [
-                if (state.recipe.yields > 0)
+                // KitchenOwlPlus: always shown; recipes without servings count as 1.
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                     sliver: SliverToBoxAdapter(
@@ -208,11 +218,14 @@ class _RecipePageState extends State<RecipePage> {
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
                           ),
-                          NumberSelector(
-                            value: state.selectedYields ?? state.recipe.yields,
+                          ServingsSelector(
+                            value: (state.selectedYields ?? 0) > 0
+                                ? state.selectedYields!
+                                : state.recipe.baseYields,
+                            half: state.halfServing,
+                            defaultValue: state.recipe.baseYields,
                             setValue: cubit.setSelectedYields,
-                            defaultValue: state.recipe.yields,
-                            lowerBound: 1,
+                            setHalf: cubit.setHalfServing,
                           ),
                         ],
                       ),
@@ -258,6 +271,8 @@ class _RecipePageState extends State<RecipePage> {
                     onLongPressed:
                         const Nullable<void Function(RecipeItem)>.empty(),
                   ),
+                // KitchenOwlPlus: prep notes ("garlic, 3 cloves: minced")
+                SliverRecipePrepList(items: state.dynamicRecipe.items),
               ]),
               footer: Container(
                 color: Theme.of(context).colorScheme.surface,
@@ -481,8 +496,9 @@ class _RecipePageState extends State<RecipePage> {
                   slivers: [
                     SliverImageAppBar(
                       title: state.recipe.name,
-                      imageUrl: state.recipe.image,
-                      imageHash: state.recipe.imageHash,
+                      // KitchenOwlPlus: no stretched banner; the photo is
+                      // shown as a card at the top of the page instead.
+                      imageUrl: null,
                       popValue: () => cubit.state.updateState,
                       actions: (isCollapsed) => [
                         if (state.recipe.visibility != RecipeVisibility.private)
@@ -525,14 +541,7 @@ class _RecipePageState extends State<RecipePage> {
                                   builder: (context) => RecipeCookingPage(
                                     recipe: state.dynamicRecipe,
                                     initialTextScaleFactor: textScaleFactor,
-                                    recipeScaleFactor:
-                                        state.selectedYields != null &&
-                                                state.recipe.yields > 0 &&
-                                                state.recipe.yields !=
-                                                    state.selectedYields
-                                            ? Fraction(state.selectedYields!,
-                                                state.recipe.yields)
-                                            : null,
+                                    recipeScaleFactor: state.scaleFactor,
                                   ),
                                 ));
                               },

@@ -16,6 +16,7 @@ import 'package:kitchenowl/models/update_value.dart';
 import 'package:kitchenowl/widgets/item_popup_menu_button.dart';
 import 'package:kitchenowl/widgets/item_wrap_menu.dart';
 import 'package:kitchenowl/widgets/recipe_item.dart';
+import 'package:kitchenowl/widgets/recipe_item_details_editor.dart';
 
 class ItemPage<T extends Item> extends StatefulWidget {
   final T item;
@@ -38,6 +39,11 @@ class ItemPage<T extends Item> extends StatefulWidget {
 class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
   final TextEditingController descController = TextEditingController();
 
+  // KitchenOwlPlus: prep note of a recipe ingredient (not part of the
+  // household item, so it isn't tracked by ItemEditCubit).
+  final TextEditingController prepController = TextEditingController();
+  bool _prepChanged = false;
+
   late ItemEditCubit<T> cubit;
 
   @override
@@ -45,6 +51,9 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
     super.initState();
     if (widget.item is ItemWithDescription) {
       descController.text = (widget.item as ItemWithDescription).description;
+    }
+    if (widget.item is RecipeItem) {
+      prepController.text = (widget.item as RecipeItem).prep ?? '';
     }
     cubit = ItemEditCubit<T>(
       household: context.read<HouseholdCubit>().state.household,
@@ -57,7 +66,15 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
   void dispose() {
     cubit.close();
     descController.dispose();
+    prepController.dispose();
     super.dispose();
+  }
+
+  /// KitchenOwlPlus: apply the edited prep note to a recipe ingredient.
+  T _withPrep(T item) {
+    if (item is! RecipeItem) return item;
+    final prep = prepController.text.trim();
+    return item.copyWith(prep: Nullable(prep.isEmpty ? null : prep)) as T;
   }
 
   @override
@@ -67,13 +84,13 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
       buildWhen: (prev, curr) =>
           prev.hasChanged(widget.item) != curr.hasChanged(widget.item),
       builder: (context, state) => PopScope(
-        canPop: !state.hasChanged(widget.item),
+        canPop: !state.hasChanged(widget.item) && !_prepChanged,
         onPopInvokedWithResult: (didPop, result) async {
-          if (!didPop && state.hasChanged(widget.item)) {
-            await cubit.saveItem();
+          if (!didPop && (state.hasChanged(widget.item) || _prepChanged)) {
+            if (state.hasChanged(widget.item)) await cubit.saveItem();
             if (mounted) {
-              Navigator.of(context)
-                  .pop(UpdateValue<T>(UpdateEnum.updated, cubit.item));
+              Navigator.of(context).pop(
+                  UpdateValue<T>(UpdateEnum.updated, _withPrep(cubit.item)));
             }
           }
         },
@@ -172,6 +189,20 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
                           )
                         : SliverToBoxAdapter(),
                   ),
+                  if (widget.item is RecipeItem)
+                    SliverToBoxAdapter(
+                      child: RecipeItemDetailsEditor(
+                        originalText: (widget.item as RecipeItem).originalText,
+                        prepController: prepController,
+                        onPrepChanged: (s) {
+                          final changed =
+                              s.trim() != ((widget.item as RecipeItem).prep ?? '');
+                          if (changed != _prepChanged) {
+                            setState(() => _prepChanged = changed);
+                          }
+                        },
+                      ),
+                    ),
                   if (widget.item is! RecipeItem)
                     SliverPadding(
                       padding: EdgeInsets.only(

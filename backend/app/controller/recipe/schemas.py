@@ -9,6 +9,9 @@ class AddRecipe(Schema):
         name = fields.String(required=True, validate=lambda a: a and not a.isspace())
         description = fields.String(load_default="")
         optional = fields.Boolean(load_default=True)
+        # KitchenOwlPlus: optional; omitted by older clients
+        original_text = fields.String(allow_none=True, validate=validate.Length(max=1000))
+        prep = fields.String(allow_none=True, validate=validate.Length(max=500))
 
     name = fields.String(required=True, validate=lambda a: a and not a.isspace())
     description = fields.String(validate=lambda a: a is not None)
@@ -32,6 +35,9 @@ class UpdateRecipe(Schema):
         name = fields.String(required=True, validate=lambda a: a and not a.isspace())
         description = fields.String()
         optional = fields.Boolean(load_default=True)
+        # KitchenOwlPlus: optional; omitted by older clients (keeps stored value)
+        original_text = fields.String(allow_none=True, validate=validate.Length(max=1000))
+        prep = fields.String(allow_none=True, validate=validate.Length(max=500))
 
     name = fields.String(validate=lambda a: a and not a.isspace())
     description = fields.String(validate=lambda a: a is not None)

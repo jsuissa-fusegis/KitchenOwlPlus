@@ -51,14 +51,36 @@ class IngredientParsingResult:
     description: str | None = None
     optional: bool = False
 
-    def __init__(self, original_text, name, description, optional: bool = False):
+    def __init__(
+        self,
+        original_text,
+        name,
+        description,
+        optional: bool = False,
+        preparation: str | None = None,
+    ):
         self.originalText = original_text
         self.name = name
         self.description = description
         self.optional = optional
+        # KitchenOwlPlus: preparation note such as "minced" (NLP parser only)
+        self.preparation = preparation
 
     def __str__(self):
         return f"{self.originalText} -> {self.name} ({self.description})"
+
+
+def ingredientDetails(parsed_ingredients: list[IngredientParsingResult]) -> dict[str, dict[str, str]]:
+    """KitchenOwlPlus: extra per-ingredient data keyed by the original text.
+
+    Kept apart from "items" because unmatched ingredients are null there, and
+    older clients expect that shape. Currently only the preparation note.
+    """
+    return {
+        ingredient.originalText: {"prep": ingredient.preparation}
+        for ingredient in parsed_ingredients
+        if getattr(ingredient, "preparation", None)
+    }
 
 
 def parseNLP(ingredients: list[str]) -> list[IngredientParsingResult]:
@@ -84,7 +106,13 @@ def parseNLP(ingredients: list[str]) -> list[IngredientParsingResult]:
             nlpAmountToDescription(parsed.amount[0]) if len(parsed.amount) > 0 else ""
         )
         # description = description + (" " if description else "") + (parsed.comment.text if parsed.comment else "") # Usually cooking instructions
-        return IngredientParsingResult(ingredient, name, description)
+        preparation = getattr(parsed, "preparation", None)
+        return IngredientParsingResult(
+            ingredient,
+            name,
+            description,
+            preparation=preparation.text if preparation else None,
+        )
 
     return [parseNLPSingle(e) for e in ingredients]
 

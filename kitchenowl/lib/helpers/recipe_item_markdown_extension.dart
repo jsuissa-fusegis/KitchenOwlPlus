@@ -79,19 +79,18 @@ class RecipeCubitItemMarkdownBuilder extends MarkdownElementBuilder {
                     current.dynamicRecipe.items.firstWhere(
                       (e) => cleanItemName(e.name) == element.textContent,
                     ) ||
-                previous.selectedYields != current.selectedYields,
+                previous.selectedYields != current.selectedYields ||
+                previous.halfServing != current.halfServing,
             builder: (context, state) {
               RecipeItem item = state.dynamicRecipe.items.firstWhere(
                 (e) => cleanItemName(e.name) == element.textContent,
               );
 
               String? overridenDescription = element.attributes["description"];
-              if (overridenDescription != null &&
-                  state.recipe.yields != 0 &&
-                  state.selectedYields != null &&
-                  state.recipe.yields != state.selectedYields) {
-                overridenDescription = StringScaler.scale(overridenDescription,
-                    Fraction(state.selectedYields!, state.recipe.yields));
+              final scale = state.scaleFactor;
+              if (overridenDescription != null && scale != null) {
+                overridenDescription =
+                    StringScaler.scale(overridenDescription, scale);
               }
 
               return ItemChip(

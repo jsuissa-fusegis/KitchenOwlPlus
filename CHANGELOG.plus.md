@@ -27,7 +27,29 @@ Base: upstream `v0.9.1`.
 - URL import sends a `blocked_by_site` status event when a site answers with a bot check /
   CAPTCHA (older clients ignore it). Challenge pages are no longer sent to the LLM fallback.
 
+- Recipe page: **½** serving option (step down from 1). Planning a recipe at ½ saves it as 1
+  serving, because planner servings are whole numbers for now.
+- Recipe ingredients keep their **original line** ("3 cloves garlic, minced") and a **prep note**
+  ("minced"). The ingredient page shows the original line (selectable, with a copy button) and
+  an editable Prep field; the recipe page lists all prep notes under **Prep** ("garlic, 3 cloves:
+  minced"), with scaled amounts. API: optional `original_text`/`prep` on recipe items (omitted
+  by older clients = unchanged); imports return `ingredient_details` with the parser's prep notes.
+  Migration `a1b2c3d4e5f6` adds two nullable columns to `recipe_items`. Only new imports get them.
+- `SHOPPING_TRIP_GAP_MINUTES` (default 10, 1-240): the longest pause between two ticked-off items
+  that still counts as one shopping trip for "Algorithmic" sorting.
+
+### Changed
+- Recipes without a servings count are treated as 1 serving, so they can be scaled.
+- Recipe page shows the photo as a 4:3 card (max 560 px wide, tap for full size) instead of a
+  stretched full-width banner.
+- "Discover recipes" (planner button and page title) is now "Discover Recipes from Other
+  KitchenOwlers" (English).
+
 ### Fixed
+- Household settings: the Features list (shopping list / recipes / planner / balances switches)
+  and the Categories page showed a grey box, hiding everything below it (Items, Categories,
+  Tags...). The `reorderables` package throws on current Flutter (3.50); both lists now use
+  Flutter's built-in reorderable lists (still long press to reorder).
 - Imported recipe steps no longer merge into one paragraph. Steps are now a numbered Markdown
   list, so they also show as separate steps in cooking mode. Existing "1." / "Step 2:" prefixes
   are stripped so numbers don't double up.
