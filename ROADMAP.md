@@ -12,7 +12,7 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [x] Fork docs scaffolded (CLAUDE.md, ROADMAP.md, CHANGELOG.plus.md, README banner)
 - [x] `deploy/docker-compose.dev.yml` builds the fork from source and runs at localhost:8080 (~150 MB RAM idle)
 - [x] Backend tests pass in Docker (168/168 at v0.9.1); fork files are ruff-clean
-- [ ] Turn off upstream deploy workflows in the fork (Docker Hub / app store / docs need upstream secrets)
+- [x] Turn off upstream deploy workflows in the fork (8 disabled via `gh workflow disable`; Pytesting + Quality kept)
 
 ### v0.2 - Smarter recipe import  (status: in progress)
 - [x] cuisinicity.com import error: their CAPTCHA wall (intermittent) - now reported clearly, with paste/bookmarklet as the way around it
@@ -29,6 +29,7 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [ ] OneNote: bulk import (export → many recipes at once)
 
 ### v0.3 - Live on GCP  (status: planned)
+- [x] SSRF review of photo download + recipe fetch (filter verified); added size/time caps
 - [ ] GitHub Actions: build image, push to GHCR (VM can't build Flutter in 1 GB RAM)
 - [ ] `deploy/docker-compose.prod.yml` + Caddyfile (auto HTTPS on your domain)
 - [ ] e2-micro (us-central1/us-west1/us-east1), standard 30 GB disk, swap, unattended-upgrades
@@ -56,6 +57,7 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - 2026-12-20 - HTTPS through Caddy on own domain - simplest auto-TLS; alternatives were Tailscale (more private, needs a client on every device) and Cloudflare Tunnel.
 - 2026-12-20 - Build images in CI and pull on the VM - a Flutter web build won't fit in e2-micro's 1 GB.
 - 2026-12-20 - Flutter submodule not checked out locally - ~1 GB, and the Dockerfile clones Flutter anyway.
+- 2026-12-21 - Disable upstream publish workflows in GitHub settings, not by deleting files - no diff vs upstream; setting persists across syncs (keyed by file path).
 - 2026-12-21 - Content import as a new endpoint (`/import-content`), not new options on `/scrape` - keeps upstream's endpoint untouched and the server never fetches user-supplied content.
 - 2026-12-21 - Plain-text parsing is heuristic by default; LLM parsing is opt-in per import - free and private by default; AI only when the user asks for it and the server has a key.
 - 2026-12-21 - Bookmarklet payload in the URL fragment - not sent to the server or written to logs; no browser extension to maintain.

@@ -9,6 +9,7 @@ from app.config import FRONT_URL
 from app.errors import ForbiddenRequest
 from app.models.recipe import RecipeVisibility
 from app.models import Recipe, Household
+from app.service.bounded_fetch import MAX_PAGE_BYTES, fetch_bounded
 from app.service.recipe_content_import import looks_like_bot_check
 from app.service.recipe_public_scraping import (
     scrapeHTML,
@@ -79,7 +80,8 @@ def scrapeKitchenOwl(
     original_url: str, api_url: str, recipe_id: int
 ) -> dict[str, Any] | None:
     try:
-        res = request_manager.send_request("GET", f"{api_url}/recipe/{recipe_id}")
+        # KitchenOwlPlus: bounded size/time; api_url comes from the user's URL
+        res = fetch_bounded(request_manager, f"{api_url}/recipe/{recipe_id}", MAX_PAGE_BYTES)
     except Exception:
         return None
     if res.status_code != requests.codes.ok:
@@ -127,7 +129,8 @@ def scrapeStream(
 
     yield {"status": "fetching_website"}
     try:
-        res = request_manager.send_request("GET", url)
+        # KitchenOwlPlus: bounded size/time (small VM)
+        res = fetch_bounded(request_manager, url, MAX_PAGE_BYTES)
     except Exception:
         current_app.logger.exception("Failed to fetch recipe from %s", url)
         return None

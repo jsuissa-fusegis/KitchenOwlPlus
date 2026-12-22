@@ -36,6 +36,8 @@ It's used by one household. We develop locally in Docker, then deploy to a GCP e
 - Branches: `feat/...` or `fix/...` merged into `main`. Sync upstream by merging release tags
   (`git fetch upstream --tags && git merge vX.Y.Z`). Tag fork releases `vX.Y.Z-plus.N`.
   Pushing to `upstream` is disabled on purpose. Upstream PRs come from clean branches off upstream tags.
+- Upstream's publishing workflows are disabled in GitHub settings (not deleted). After each upstream
+  sync, run `gh workflow list --all` and disable any *new* upstream workflow that publishes/deploys.
 - **API changes must be additive** (official mobile apps talk to this server).
 - Comment the "why", add docstrings for new public functions, and add tests for import/parsing
   logic using saved HTML fixtures (no live network in tests).
@@ -43,7 +45,8 @@ It's used by one household. We develop locally in Docker, then deploy to a GCP e
 ## Security
 - Secrets (`JWT_SECRET_KEY`, `OPENAI_API_KEY`, etc.) live only in `deploy/.env` (gitignored) or
   on the VM. Never commit or log them, and never log recipe-import page bodies tied to a user.
-- Keep upstream's SSRF protection (`request_manager`) for every outbound fetch.
+- Every outbound fetch of an untrusted URL goes through a `requests_hardened` manager (SSRF
+  filter) via `app/service/bounded_fetch.fetch_bounded` (size/time caps).
 - Production: `OPEN_REGISTRATION=false`. Set `DISABLE_ONBOARDING=true` once the admin exists.
   Only 80/443 are public; SSH goes through IAP only.
 - LLM fallback = paid API calls. Mention the cost before turning it on or widening its use.
