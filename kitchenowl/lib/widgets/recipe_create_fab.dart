@@ -8,6 +8,8 @@ import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/pages/recipe_add_update_page.dart';
 import 'package:kitchenowl/pages/recipe_generate_page.dart';
+import 'package:kitchenowl/models/recipe_import_content.dart';
+import 'package:kitchenowl/widgets/recipe_paste_dialog.dart';
 
 class RecipeCreateFab extends StatelessWidget {
   final _fabKey = GlobalKey<ExpandableFabState>();
@@ -24,7 +26,7 @@ class RecipeCreateFab extends StatelessWidget {
 
     return ExpandableFab(
       key: _fabKey,
-      distance: llmRecipeGeneration ? 100 : 70,
+      distance: llmRecipeGeneration ? 130 : 100,
       openIcon: const Icon(Icons.add),
       tooltip: AppLocalizations.of(context)!.recipeAdd,
       children: [
@@ -74,6 +76,38 @@ class RecipeCreateFab extends StatelessWidget {
             }
           },
           child: const Icon(Icons.link_rounded),
+        ),
+        // KitchenOwlPlus: import from pasted text (e.g. OneNote) or page source
+        KitchenOwlFab.action(
+          heroTag: null,
+          tooltip: AppLocalizations.of(context)!.recipePaste,
+          onPressed: () async {
+            final content = await showDialog<RecipeImportContent>(
+              context: context,
+              builder: (context) => RecipePasteDialog(
+                aiAvailable: serverInfo is ConnectedServerInfoState &&
+                    serverInfo.llmAvailable,
+              ),
+            );
+            if (content == null || !context.mounted) return;
+
+            final res = await context.push(
+              Uri(
+                path:
+                    "/household/${BlocProvider.of<RecipeListCubit>(context).household.id}/recipes/scrape",
+                queryParameters: {
+                  if (content.sourceUrl != null) "url": content.sourceUrl,
+                },
+              ).toString(),
+              extra: content,
+            );
+
+            _fabKey.currentState?.reset();
+            if (res == UpdateEnum.updated && context.mounted) {
+              BlocProvider.of<RecipeListCubit>(context).refresh();
+            }
+          },
+          child: const Icon(Icons.content_paste_rounded),
         ),
         if (llmRecipeGeneration)
           KitchenOwlFab(

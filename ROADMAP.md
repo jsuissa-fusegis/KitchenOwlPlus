@@ -15,13 +15,18 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [ ] Turn off upstream deploy workflows in the fork (Docker Hub / app store / docs need upstream secrets)
 
 ### v0.2 - Smarter recipe import  (status: in progress)
-- [ ] cuisinicity.com import *error*: not reproduced (French Apple Tart and Butternut Soup import OK end to end); need the failing URL
+- [x] cuisinicity.com import error: their CAPTCHA wall (intermittent) - now reported clearly, with paste/bookmarklet as the way around it
 - [x] HowToSection step-group titles (thefirstmess.com) shown as headings, not numbered steps
 - [x] Steps merged into one paragraph (all sites): now a numbered Markdown list
 - [x] Section labels ("Dough:") imported as ingredients/steps: filtered out / shown as bold subheadings
 - [x] Regression tests with a synthetic fixture (no live network, no third-party content)
 - [ ] "Paste recipe text/HTML" import for sites behind bot checks (thefirstmess.com bot check blocked curl but not the app on 2026-12-21; still worth having)
 - [ ] Decide whether the fixes go upstream as PRs (recipe-scrapers or KitchenOwl)
+- [x] Backend: `/recipe/import-content` (HTML or plain text) + bot-check detection
+- [x] Web UI: "Paste recipe" in the + menu; show "site blocked import" message
+- [x] Bookmarklet (desktop): send the page's JSON-LD or visible text to the review screen
+- [ ] Try paste import on real OneNote recipes; tune the text parser with what breaks
+- [ ] OneNote: bulk import (export → many recipes at once)
 
 ### v0.3 - Live on GCP  (status: planned)
 - [ ] GitHub Actions: build image, push to GHCR (VM can't build Flutter in 1 GB RAM)
@@ -38,6 +43,7 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [ ] "Can make / almost can make": rank recipes by missing ingredients
 
 ## Backlog / ideas
+- Upstream bug: marshmallow 4 ignores validator return values, so ~100 `validate=lambda ...` checks in API schemas never run (e.g. blank names accepted). Good upstream PR.
 - OneNote import: export (HTML/.docx or Microsoft Graph) → parse into recipes, LLM-assisted
 - Bulk URL import
 - Smarter item categorization / shopping-list ordering
@@ -50,6 +56,9 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - 2026-12-20 - HTTPS through Caddy on own domain - simplest auto-TLS; alternatives were Tailscale (more private, needs a client on every device) and Cloudflare Tunnel.
 - 2026-12-20 - Build images in CI and pull on the VM - a Flutter web build won't fit in e2-micro's 1 GB.
 - 2026-12-20 - Flutter submodule not checked out locally - ~1 GB, and the Dockerfile clones Flutter anyway.
+- 2026-12-21 - Content import as a new endpoint (`/import-content`), not new options on `/scrape` - keeps upstream's endpoint untouched and the server never fetches user-supplied content.
+- 2026-12-21 - Plain-text parsing is heuristic by default; LLM parsing is opt-in per import - free and private by default; AI only when the user asks for it and the server has a key.
+- 2026-12-21 - Bookmarklet payload in the URL fragment - not sent to the server or written to logs; no browser extension to maintain.
 - 2026-12-21 - Backend tests run in the Dockerfile's `backend_builder` stage - host has no ICU/re2 dev packages or sudo; avoids host setup drift.
 - 2026-12-21 - Don't bypass bot protection on recipe sites - out of bounds; offer paste-import instead.
 - 2026-12-21 - Test fixtures are synthetic, not copies of recipe pages - public repo; avoid redistributing copyrighted content.

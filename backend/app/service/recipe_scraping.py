@@ -9,6 +9,7 @@ from app.config import FRONT_URL
 from app.errors import ForbiddenRequest
 from app.models.recipe import RecipeVisibility
 from app.models import Recipe, Household
+from app.service.recipe_content_import import looks_like_bot_check
 from app.service.recipe_public_scraping import (
     scrapeHTML,
     scrapeHTMLLLM,
@@ -134,12 +135,20 @@ def scrapeStream(
         current_app.logger.warning(
             "Failed to fetch recipe from %s, status code: %s", url, res.status_code
         )
+        # KitchenOwlPlus: tell clients the site refused us (older clients ignore the event)
+        if looks_like_bot_check(res.status_code, res.text):
+            yield {"status": "blocked_by_site"}
         return None
 
     if kitchenowlMatch and "<title>KitchenOwl</title>" in res.text:
         return scrapeKitchenOwl(
             url, kitchenowlMatch.group(1) + "/api", int(kitchenowlMatch.group(3))
         )
+
+    # KitchenOwlPlus: some challenge pages return 200; don't parse them or send them to the LLM
+    if looks_like_bot_check(res.status_code, res.text):
+        yield {"status": "blocked_by_site"}
+        return None
 
     yield {"status": "scraping_recipe"}
     return (yield from scrapePublicStream(url, res.text, household))

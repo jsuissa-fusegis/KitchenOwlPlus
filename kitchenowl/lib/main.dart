@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl_standalone.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:kitchenowl/helpers/pending_recipe_import.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/services/background_task.dart';
 import 'app.dart';
@@ -14,6 +15,7 @@ import 'app.dart';
 Future main() async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
+  PendingRecipeImport.captureFromLaunchUrl(); // KitchenOwlPlus: bookmarklet
   if (!kIsWeb && (Platform.isIOS || Platform.isMacOS)) {
     await LiquidGlassShaders.ensureLoaded();
   }

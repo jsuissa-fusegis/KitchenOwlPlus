@@ -35,5 +35,29 @@ services:
         fi
       - runner
 
+  # Flutter analyze + tests, using the Dockerfile's app_builder stage (Flutter SDK included).
+  # Building that stage also compiles the web app, so a successful build is a compile check.
+  # Usage: docker compose -f deploy/docker-compose.test.yml run --rm flutter
+  flutter:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: app_builder
+    image: kitchenowlplus:app-builder
+    volumes:
+      # Read-only: work on a copy so pub/gen-l10n output doesn't land in the repo as root.
+      - ../kitchenowl:/src:ro
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        rm -rf /tmp/app && cp -r /src /tmp/app && cd /tmp/app
+        flutter pub get >/dev/null
+        flutter gen-l10n
+        flutter analyze --no-fatal-infos lib test
+        flutter test "$$@"
+      - runner
+
 volumes:
   uv_cache:

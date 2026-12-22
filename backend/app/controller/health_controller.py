@@ -10,6 +10,7 @@ from app.config import (
 )
 from app.config import SUPPORTED_LANGUAGES, oidc_clients
 from app.service.recipe_generation import LLM_RECIPE_GENERATION
+from app.service.ingredient_parsing import LLM_MODEL
 
 health = Blueprint("health", __name__)
 
@@ -34,6 +35,9 @@ def get_health():
         info["disable_username_password_login"] = True
     if LLM_RECIPE_GENERATION:
         info["llm_recipe_generation"] = True
+    # KitchenOwlPlus: lets clients offer opt-in AI parsing for pasted recipes
+    if LLM_MODEL:
+        info["llm_available"] = True
     return jsonify(info)
 
 
