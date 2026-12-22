@@ -35,3 +35,12 @@ Base: upstream `v0.9.1`.
   are no longer imported as ingredients; in the steps they now appear as bold subheadings.
 - Step groups from schema.org `HowToSection` (e.g. thefirstmess.com: "Roast the mushrooms")
   are now bold subheadings instead of being numbered as if they were steps.
+
+### Security
+- Outbound fetches for untrusted URLs (recipe pages, recipe photos, KitchenOwl-to-KitchenOwl
+  import) are now capped at 5 MB / 15 MB and 30 s total, so a huge or slow response can't
+  exhaust memory or hold a worker on a small VM. SSRF filtering is unchanged and was verified
+  (private, loopback, link-local/cloud metadata, encoded-IP and DNS-to-localhost cases blocked).
+- Photo download skips non-2xx responses and no longer crashes when `Content-Type` is missing.
+- Upstream's publishing workflows (Docker Hub, app stores, docs, releases) are disabled on the
+  fork via GitHub settings; the test workflows stay active.

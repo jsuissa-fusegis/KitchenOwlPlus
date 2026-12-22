@@ -6,6 +6,7 @@ from requests_hardened import Config, Manager
 import blurhash
 from PIL import Image
 from app.errors import ForbiddenRequest
+from app.service.bounded_fetch import MAX_PHOTO_BYTES, fetch_bounded
 from app.util.filename_validator import allowed_file
 from app.config import UPLOAD_FOLDER
 from app.models import File
@@ -46,11 +47,15 @@ def file_has_access_or_download(
             if trusted_url:
                 resp = requests.get(newPhoto)
             else:
-                # Use hardened request manager for untrusted URLs
-                resp = request_manager.send_request("GET", newPhoto)
+                # Use hardened request manager for untrusted URLs.
+                # KitchenOwlPlus: also cap size and total time (small VM).
+                resp = fetch_bounded(request_manager, newPhoto, MAX_PHOTO_BYTES)
         except requests.RequestException:
             return None
-        ext = guess_extension(resp.headers["content-type"])
+        # KitchenOwlPlus: skip error pages; a missing Content-Type used to raise KeyError
+        if not resp.ok:
+            return None
+        ext = guess_extension(resp.headers.get("content-type", ""))
         if ext and allowed_file("file" + ext):
             filename = secure_filename(str(uuid.uuid4()) + ext)
             with open(os.path.join(UPLOAD_FOLDER, filename), "wb") as o:

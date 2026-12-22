@@ -73,6 +73,15 @@ class _FakeResponse:
     def json(self):
         return json.loads(self.text)
 
+    # KitchenOwlPlus: fetches are streamed with a size cap (app/service/bounded_fetch.py)
+    headers: dict = {}
+
+    def iter_content(self, chunk_size):
+        yield self.text.encode()
+
+    def close(self):
+        pass
+
 
 def _recipe_payload() -> str:
     return json.dumps(
@@ -99,7 +108,7 @@ class _FakeManager:
         self.error_for = error_for or {}
         self.default_error = default_error
 
-    def send_request(self, method, url):
+    def send_request(self, method, url, **kwargs):
         self.calls.append((method, url))
         if url in self.error_for:
             raise self.error_for[url]
@@ -217,7 +226,7 @@ def test_scrape_kitchenowl_unreachable_instance_returns_none(monkeypatch):
 def test_scrape_kitchenowl_maps_unauthorized_to_forbidden(monkeypatch):
     fake_manager = _FakeManager()
 
-    def send_request(method, url):
+    def send_request(method, url, **kwargs):
         return _FakeResponse(401, "")
 
     fake_manager.send_request = send_request
@@ -234,7 +243,7 @@ def test_scrape_kitchenowl_maps_unauthorized_to_forbidden(monkeypatch):
 def test_scrape_kitchenowl_other_error_status_returns_none(monkeypatch):
     fake_manager = _FakeManager()
 
-    def send_request(method, url):
+    def send_request(method, url, **kwargs):
         return _FakeResponse(404, "")
 
     fake_manager.send_request = send_request
