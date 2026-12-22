@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/household_cubit.dart';
 import 'package:kitchenowl/cubits/planner_cubit.dart';
-import 'package:kitchenowl/cubits/settings_cubit.dart';
 import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/kitchenowl.dart';
@@ -18,6 +17,9 @@ import 'package:kitchenowl/pages/recipe_list_display_page.dart';
 import 'package:kitchenowl/services/transaction_handler.dart';
 import 'package:kitchenowl/services/transactions/planner.dart';
 import 'package:kitchenowl/widgets/sliver_recipe_carousel.dart';
+import 'package:kitchenowl/cubits/meal_plan_cubit.dart';
+import 'package:kitchenowl/widgets/meal_plan/meal_plan_dialogs.dart';
+import 'package:kitchenowl/widgets/meal_plan/meal_plan_week.dart';
 import 'package:tuple/tuple.dart';
 
 String formatDateAsWeekday(
@@ -48,17 +50,6 @@ String formatDateAsWeekday(
   }
 }
 
-DateTime _toDate(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
-
-String _formatDate(BuildContext context, int daysToAdd) {
-  DateTime date = DateTime.now().add(Duration(days: daysToAdd));
-  if (daysToAdd >= -1 && daysToAdd < 7) {
-    return formatDateAsWeekday(context, date, default_format: 'E');
-  } else {
-    return DateFormat.yMMMd().format(date);
-  }
-}
-
 int daysBetween(DateTime from, DateTime to) {
   // otherwise it's rounded
   from = DateTime(from.year, from.month, from.day);
@@ -82,9 +73,13 @@ class _PlannerPageState extends State<PlannerPage> {
     super.initState();
   }
 
+  // KitchenOwlPlus: notes, visible week and calendar sync
+  MealPlanCubit? _mealPlan;
+
   @override
   void dispose() {
     searchController.dispose();
+    _mealPlan?.close();
     super.dispose();
   }
 
@@ -92,12 +87,13 @@ class _PlannerPageState extends State<PlannerPage> {
   Widget build(BuildContext context) {
     final cubit = BlocProvider.of<PlannerCubit>(context);
     final household = BlocProvider.of<HouseholdCubit>(context).state.household;
+    final mealPlan = _mealPlan ??= MealPlanCubit(household, cubit);
 
     return SafeArea(
       bottom: false,
       child: Scrollbar(
         child: RefreshIndicator(
-          onRefresh: cubit.refresh,
+          onRefresh: mealPlan.refreshAll,
           child: BlocBuilder<PlannerCubit, PlannerCubitState>(
             bloc: cubit,
             builder: (context, state) {
@@ -143,12 +139,23 @@ class _PlannerPageState extends State<PlannerPage> {
                                     Theme.of(context).textTheme.headlineSmall,
                               ),
                             ),
-                            if (state.recipePlans.isNotEmpty &&
+                            // KitchenOwlPlus: calendar sync settings
+                            if (!App.isOffline)
+                              IconButton(
+                                tooltip: AppLocalizations.of(context)!
+                                    .calendarSyncTitle,
+                                onPressed: () =>
+                                    showCalendarSyncDialog(context, mealPlan),
+                                icon: const Icon(Icons.event_repeat_rounded),
+                              ),
+                            if ((state.recipePlans.isNotEmpty ||
+                                    mealPlan.state.notes
+                                        .any((n) => n.items.isNotEmpty)) &&
                                 household.defaultShoppingList != null)
                               IconButton(
                                 tooltip: AppLocalizations.of(context)!.itemsAdd,
-                                onPressed: () =>
-                                    _openItemSelectionPage(context, cubit),
+                                onPressed: () => _openItemSelectionPage(
+                                    context, cubit, mealPlan),
                                 icon: const Icon(
                                   Icons.add_shopping_cart_rounded,
                                 ),
@@ -158,132 +165,20 @@ class _PlannerPageState extends State<PlannerPage> {
                       ),
                     ),
                   ),
-                  if (state.recipePlans.isEmpty)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.no_food_rounded),
-                            const SizedBox(height: 16),
-                            Text(
-                              AppLocalizations.of(context)!.plannerEmpty,
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    sliver: SliverLayoutBuilder(
-                      builder: (context, constraints) => SliverToBoxAdapter(
-                        child: Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.end,
-                          alignment: WrapAlignment.start,
-                          children: [
-                            for (final plan in state.getPlannedWithoutDay())
-                              KitchenOwlFractionallySizedBox(
-                                widthFactor: (1 /
-                                    DynamicStyling.itemCrossAxisCount(
-                                      constraints.crossAxisExtent,
-                                      context
-                                          .read<SettingsCubit>()
-                                          .state
-                                          .gridSize,
-                                    )),
-                                child: AspectRatio(
-                                  aspectRatio: 1,
-                                  child: SelectableButtonCard(
-                                    key: ValueKey(plan.recipe.id),
-                                    title: plan.recipe.name,
-                                    selected: true,
-                                    description: plan.yields?.toString(),
-                                    onLongPressedIcon: const Icon(
-                                      Icons.done_rounded,
-                                    ),
-                                    onLongPressed: () {
-                                      cubit.remove(plan.recipe);
-                                    },
-                                    onPressed: () => _openRecipePage(
-                                      context,
-                                      cubit,
-                                      plan.recipe,
-                                      plan.yields,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            for (final cookingDate
-                                in state.getUniqueCookingDays())
-                              for (final plan
-                                  in state.getPlannedOfDate(cookingDate))
-                                KitchenOwlFractionallySizedBox(
-                                  widthFactor: (1 /
-                                      DynamicStyling.itemCrossAxisCount(
-                                        constraints.crossAxisExtent,
-                                        context
-                                            .read<SettingsCubit>()
-                                            .state
-                                            .gridSize,
-                                      )),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      if (plan ==
-                                          state
-                                              .getPlannedOfDate(cookingDate)[0])
-                                        Padding(
-                                          padding:
-                                              const EdgeInsets.only(top: 5),
-                                          child: Text(
-                                            '${_formatDate(context, daysBetween(DateTime.now(), cookingDate))}',
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodyLarge,
-                                          ),
-                                        ),
-                                      AspectRatio(
-                                        aspectRatio: 1,
-                                        child: SelectableButtonCard(
-                                          key: ValueKey(
-                                            plan.recipe.id,
-                                          ),
-                                          title: plan.recipe.name,
-                                          description: plan.yields?.toString(),
-                                          selected: plan.cookingDate == null ||
-                                              !_toDate(plan.cookingDate!)
-                                                  .isBefore(
-                                                      _toDate(DateTime.now())),
-                                          onLongPressedIcon: const Icon(
-                                            Icons.done_rounded,
-                                          ),
-                                          onLongPressed: () {
-                                            cubit.remove(
-                                              plan.recipe,
-                                              plan.cookingDate,
-                                            );
-                                          },
-                                          onPressed: () => _openRecipePage(
-                                            context,
-                                            cubit,
-                                            plan.recipe,
-                                            plan.yields,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                          ],
-                        ),
-                      ),
+                  // KitchenOwlPlus: week calendar with meal slots, notes,
+                  // drag and drop (replaces the list of planned recipes)
+                  SliverMealPlanWeek(
+                    cubit: mealPlan,
+                    plans: state.recipePlans,
+                    openRecipe: (plan) => _openRecipePage(
+                      context,
+                      cubit,
+                      plan.recipe,
+                      plan.yields,
+                      plan.servings != null && plan.servings! < 1,
                     ),
                   ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 16)),
                   if (state.recentRecipes.isNotEmpty)
                     SliverRecipeCarousel(
                       recipes: state.recentRecipes,
@@ -415,6 +310,7 @@ class _PlannerPageState extends State<PlannerPage> {
     PlannerCubit cubit,
     Recipe recipe, [
     int? yields,
+    bool halfServing = false,
   ]) async {
     final household = BlocProvider.of<HouseholdCubit>(context).state.household;
     final res = await context.push<UpdateEnum>(
@@ -423,6 +319,7 @@ class _PlannerPageState extends State<PlannerPage> {
         queryParameters: {
           "updateOnPlanningEdit": true.toString(),
           if (yields != null) "selectedYields": yields.toString(),
+          if (halfServing) "halfServing": "true",
         },
       ).toString(),
       extra: Tuple2<Household, Recipe>(household, recipe),
@@ -435,13 +332,19 @@ class _PlannerPageState extends State<PlannerPage> {
   Future<void> _openItemSelectionPage(
     BuildContext context,
     PlannerCubit cubit,
+    MealPlanCubit mealPlan,
   ) async {
     await Navigator.of(context, rootNavigator: true)
         .push<(ShoppingList?, List<RecipeItem>)>(
       MaterialPageRoute(
         builder: (ctx) => ItemSelectionPage(
           selectText: AppLocalizations.of(ctx)!.addNumberIngredients,
-          plans: (cubit.state as LoadedPlannerCubitState).recipePlans,
+          plans: [
+            ...(cubit.state as LoadedPlannerCubitState).recipePlans,
+            // KitchenOwlPlus: notes with items ("Bagel": bagels, cream cheese)
+            for (final note in mealPlan.state.notes)
+              if (note.items.isNotEmpty) note.toRecipePlan(),
+          ],
           title: AppLocalizations.of(ctx)!.addItemTitle,
           shoppingLists: BlocProvider.of<ShoppinglistCubit>(context)
               .state

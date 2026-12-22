@@ -316,6 +316,9 @@ final router = GoRouter(
                       selectedYields: int.tryParse(
                         state.uri.queryParameters['selectedYields'] ?? "",
                       ),
+                      // KitchenOwlPlus: open a ½-serving plan at ½
+                      halfServing:
+                          state.uri.queryParameters['halfServing'] == 'true',
                       showHousehold:
                           state.uri.queryParameters['showHousehold'] !=
                               false.toString(),
