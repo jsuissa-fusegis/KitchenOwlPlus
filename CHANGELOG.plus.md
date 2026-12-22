@@ -35,6 +35,12 @@ Base: upstream `v0.9.1`.
   minced"), with scaled amounts. API: optional `original_text`/`prep` on recipe items (omitted
   by older clients = unchanged); imports return `ingredient_details` with the parser's prep notes.
   Migration `a1b2c3d4e5f6` adds two nullable columns to `recipe_items`. Only new imports get them.
+- Recipe **notes** ("*Cashew Cream: ...", "Makes 12 cups.") are imported from URL, HTML and
+  bookmarklet imports as a **Notes** section at the end of the recipe. They come from recipe-plugin
+  notes boxes (WP Recipe Maker, Tasty, Mediavine, ...) or a "Notes" heading in the recipe card;
+  comment sections are ignored. The bookmarklet sends the page's notes too (re-drag it to update).
+- Household settings → Categories: pick an **emoji icon** when adding or renaming a category
+  (stored as a prefix of the name, like the default categories).
 - `SHOPPING_TRIP_GAP_MINUTES` (default 10, 1-240): the longest pause between two ticked-off items
   that still counts as one shopping trip for "Algorithmic" sorting.
 
@@ -46,6 +52,8 @@ Base: upstream `v0.9.1`.
   KitchenOwlers" (English).
 
 ### Fixed
+- Import review: the ingredient page opened from an ingredient ("…" / long press) now shows the
+  original line and prep note too (before, only after saving the recipe).
 - Household settings: the Features list (shopping list / recipes / planner / balances switches)
   and the Categories page showed a grey box, hiding everything below it (Items, Categories,
   Tags...). The `reorderables` package throws on current Flutter (3.50); both lists now use

@@ -1,6 +1,6 @@
 # Roadmap (KitchenOwlPlus fork)
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-22_
 
 ## Vision
 Pull recipes from everywhere (websites, OneNote) into one KitchenOwl, then go from "pick recipes"
@@ -55,6 +55,9 @@ Quick wins:
 Ingredients:
 - [x] Keep each ingredient's original text (e.g. "3 cloves garlic, minced") and show it when editing the description
 - [x] Prep notes per ingredient ("minced") from the parser + a "Prep" list on the recipe page
+- [x] Show original line + prep on the ingredient page during import review
+- [x] Import recipe notes into a Notes section (URL/HTML/bookmarklet; text import already did)
+- [x] Emoji icons for categories (add/rename dialog)
 - [ ] Search recipes by ingredient (feeds "what can I make" in v0.4)
 - [ ] Suggest tags from a recipe: vegan / vegetarian / main protein; pasta, soup, salad, appetizer, side, main (rule-based, free)
 Planner (Mealie-style):
@@ -96,3 +99,5 @@ Planner (Mealie-style):
 - 2026-12-21 - Prep notes sent as a separate `ingredient_details` map in import responses - unmatched ingredients are null in `items`, and older clients expect that shape.
 - 2026-12-21 - Replace `reorderables` widgets with Flutter's built-in reorderable lists in the two places used - package is unmaintained and broken on Flutter 3.50; built-ins need no dependency.
 - 2026-12-21 - Fork DB migrations sit on upstream's head - after an upstream sync that adds migrations, add an Alembic merge revision.
+- 2026-12-22 - Recipe notes go into the description as a "**Notes**" section, not a new field - same as the text importer; shows in the app and in exports with no schema/API change.
+- 2026-12-22 - Category icons stay an emoji prefix of the name - upstream's defaults already do this; no schema change and the official apps show them too.

@@ -1006,5 +1006,7 @@
   "ingredientOriginalText": "Original text",
   "ingredientPrep": "Prep",
   "ingredientPrepHint": "e.g. minced, chopped",
-  "recipePrep": "Prep"
+  "recipePrep": "Prep",
+  "categoryIcon": "Icon",
+  "recipeNotes": "Notes"
 }
