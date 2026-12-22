@@ -44,6 +44,10 @@ Base: upstream `v0.9.1`.
 - Recipe search also finds recipes **by ingredient**, plural-insensitive ("mushrooms" finds
   "Mushroom"); separate several with commas to require all ("mushroom, garlic"). Name matches
   come first. Runs in the app on the loaded recipes, so it also works offline.
+- Recipe editor: **suggested tags** from the name and ingredients: Vegan / Vegetarian, main
+  protein (Beef, Pork, Lamb, Poultry, Seafood, Tofu, Beans & legumes) and dish type (Pasta, Soup,
+  Salad, Appetizer, Side dish, Main dish). Tap to apply; nothing is applied automatically.
+  Keyword rules, free and offline (no AI).
 - `SHOPPING_TRIP_GAP_MINUTES` (default 10, 1-240): the longest pause between two ticked-off items
   that still counts as one shopping trip for "Algorithmic" sorting.
 

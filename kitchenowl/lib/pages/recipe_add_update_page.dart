@@ -15,6 +15,7 @@ import 'package:kitchenowl/models/update_value.dart';
 import 'package:kitchenowl/pages/item_page.dart';
 import 'package:kitchenowl/pages/item_search_page.dart';
 import 'package:kitchenowl/kitchenowl.dart';
+import 'package:kitchenowl/widgets/recipe_tag_suggestions_row.dart';
 import 'package:kitchenowl/widgets/recipe_time_settings.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
 import 'package:tuple/tuple.dart';
@@ -501,6 +502,8 @@ class _AddUpdateRecipePageState extends State<AddUpdateRecipePage> {
                                 );
                               },
                             ),
+                            // KitchenOwlPlus: tags suggested from the recipe
+                            RecipeTagSuggestionsRow(cubit: cubit),
                             BlocListener<AddUpdateRecipeCubit,
                                 AddUpdateRecipeState>(
                               bloc: cubit,

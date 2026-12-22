@@ -1009,5 +1009,6 @@
   "recipePrep": "Prep",
   "categoryIcon": "Icon",
   "recipeNotes": "Notes",
-  "recipeSearchHint": "Recipe name or ingredients, e.g. mushroom, garlic"
+  "recipeSearchHint": "Recipe name or ingredients, e.g. mushroom, garlic",
+  "suggestedTags": "Suggested"
 }
