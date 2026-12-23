@@ -29,7 +29,8 @@ It's used by one household. We develop locally in Docker, then deploy to a GCP e
 
 ## Fork conventions
 - **Don't edit upstream's `CHANGELOG.md`** (it's auto-generated). Fork changes go under
-  `[Unreleased]` in `CHANGELOG.plus.md`. Keep `ROADMAP.md` current (checkboxes + decisions log).
+  `[Unreleased]` in `CHANGELOG.plus.md`; log key decisions (date - decision - reason) in its
+  `## Decisions` section. Keep `ROADMAP.md` current (checkboxes, backlog).
 - Keep the diff against upstream small and contained: prefer new modules/files over editing
   upstream files, so merges stay easy. Fork-only files: CLAUDE.md, ROADMAP.md, CHANGELOG.plus.md,
   deploy/, README banner.
