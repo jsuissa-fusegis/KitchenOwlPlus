@@ -20,13 +20,12 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [x] Steps merged into one paragraph (all sites): now a numbered Markdown list
 - [x] Section labels ("Dough:") imported as ingredients/steps: filtered out / shown as bold subheadings
 - [x] Regression tests with a synthetic fixture (no live network, no third-party content)
-- [ ] "Paste recipe text/HTML" import for sites behind bot checks (thefirstmess.com bot check blocked curl but not the app on 2026-12-21; still worth having)
+- [x] "Paste recipe text/HTML" import for sites behind bot checks (thefirstmess.com bot check blocked curl but not the app on 2026-12-21; still worth having)
 - [ ] Decide whether the fixes go upstream as PRs (recipe-scrapers or KitchenOwl)
 - [x] Backend: `/recipe/import-content` (HTML or plain text) + bot-check detection
 - [x] Web UI: "Paste recipe" in the + menu; show "site blocked import" message
 - [x] Bookmarklet (desktop): send the page's JSON-LD or visible text to the review screen
-- [ ] Try paste import on real OneNote recipes; tune the text parser with what breaks
-- [ ] OneNote: bulk import (export → many recipes at once)
+- [x] Try paste import on real OneNote recipes (works in local testing; keep an eye on it)
 
 ### v0.3 - Live on GCP  (status: planned)
 - [x] SSRF review of photo download + recipe fetch (filter verified); added size/time caps
@@ -38,14 +37,12 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [ ] Backup of `/data` (SQLite + uploads) to a free location; test a restore
 - [ ] Create admin, then `DISABLE_ONBOARDING=true`
 
-### v0.4 - Plan & shop  (status: mostly done)
+### v0.4 - Plan & shop  (status: done; rest in backlog)
 - [x] Review what upstream already does (adding recipes to the list, meal planner) before building
 - [x] Pick several recipes → one merged shopping list: plan them, then the planner's cart button
       (recipes + note items). Same-unit amounts add up ("1" + "2" = "3", "1 medium" + "2 medium");
       metric converts (500 g + 1 kg = 1500 g)
-- [ ] Add up US units too (tsp/tbsp/cup, oz/lb); today "1 cup" + "2 tbsp" stays "1 cup, 2 tbsp"
-- [ ] "Can make / almost can make": rank recipes by missing ingredients
-      (partial: recipe search "mushroom, garlic" finds recipes that use all of them)
+- Moved to backlog: US units, "can make"
 
 ### v0.5 - Everyday polish  (status: done, testing locally)
 Quick wins:
@@ -72,6 +69,11 @@ Planner (Mealie-style):
 - [x] Google Calendar sync: "not cooking" events (eat out, leftovers, ...) become dinner notes
 
 ## Backlog / ideas
+- "Can make / almost can make": rank recipes by missing ingredients (start by typing what's on
+  hand, plus always-have staples). Partial today: recipe search "mushroom, garlic"
+- Add up US units on the shopping list (tsp/tbsp/cup, oz/lb); today "1 cup" + "2 tbsp" stays as is
+- OneNote: bulk import (export → many recipes at once)
+- Upstream PR: two web tabs signing each other out (shared access token + Web Locks fix)
 - `pillow` 13.0.0 has CVE-2026-137940 (no fixed release yet; upstream dependency) - upgrade when a fix ships
 - Planner: direct URL load of /planner can hide the add-to-shopping-list button until the household reloads (upstream behaviour)
 - Planner: same recipe twice on one day isn't possible (upstream primary key); use a note ("Leftovers: ...")
@@ -117,3 +119,5 @@ Planner (Mealie-style):
 - 2026-12-22 - Calendar sync reads the secret iCal address, not the Google Calendar API - no OAuth app, no Google Cloud project, free; read-only. Tradeoff: the address is a secret that grants read access to the whole calendar, so the API never returns it and it's never logged.
 - 2026-12-22 - Synced "not cooking" notes are owned by the sync - they follow the event; edit the event, not the note. Past days are kept as history.
 - 2026-12-22 - No plain "delivery" keyword by default - matches "Furniture delivery"; "food delivery" instead.
+- 2026-12-23 - Web tabs share the access token and refresh one at a time (Web Locks), instead of loosening the server's refresh-token reuse check - keeps the theft protection; the bug was the client racing itself.
+- 2026-12-23 - Bookmarklet reuses one named "kitchenowl" tab - fewer tabs, fewer parallel refreshes.

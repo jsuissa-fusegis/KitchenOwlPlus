@@ -6,6 +6,7 @@ import 'package:http/io_client.dart';
 import 'package:kitchenowl/config.dart';
 import 'package:kitchenowl/helpers/named_bytearray.dart';
 import 'package:kitchenowl/models/household.dart';
+import 'package:kitchenowl/platform/cross_tab_lock/cross_tab_lock.dart';
 import 'package:kitchenowl/models/token.dart';
 import 'package:socket_io_client/socket_io_client.dart';
 
@@ -59,6 +60,10 @@ class ApiService {
 
   static Future<void> Function(String)? _handleTokenRotation;
   static Future<String?> Function(String?)? _handleTokenBeforeReauth;
+
+  // KitchenOwlPlus: on the web, tabs share the access token too (see refreshAuth)
+  static Future<void> Function(String)? _writeSharedAccessToken;
+  static Future<String?> Function()? _readSharedAccessToken;
 
   static final ValueNotifier<Connection> _connectionNotifier =
       ValueNotifier<Connection>(Connection.undefined);
@@ -147,6 +152,23 @@ class ApiService {
 
   static void setTokenRotationHandler(Future<void> Function(String) handler) {
     _handleTokenRotation = handler;
+  }
+
+  /// KitchenOwlPlus: share the access token between browser tabs, so a tab
+  /// whose token another tab rotated can use the new one instead of
+  /// refreshing again (which the server treats as token reuse and logs out).
+  static void setSharedAccessTokenHandlers({
+    required Future<void> Function(String) write,
+    required Future<String?> Function() read,
+  }) {
+    _writeSharedAccessToken = write;
+    _readSharedAccessToken = read;
+  }
+
+  /// KitchenOwlPlus: use a new access token and share it with other tabs.
+  Future<void> _useAccessToken(String token) async {
+    headers['Authorization'] = 'Bearer $token';
+    await _writeSharedAccessToken?.call(token);
   }
 
   static void setTokenBeforeReauthHandler(
@@ -382,11 +404,30 @@ class ApiService {
     return const (success: false, body: null);
   }
 
-  Future<bool?> refreshAuth() async {
+  Future<bool?> refreshAuth() {
+    // KitchenOwlPlus: one tab at a time (no-op outside the web)
+    if (_readSharedAccessToken == null) return _refreshAuth();
+    return withCrossTabLock('kitchenowl-token-refresh', _refreshAuth);
+  }
+
+  Future<bool?> _refreshAuth() async {
+    final knownRefreshToken = _refreshToken;
     if (_handleTokenBeforeReauth != null) {
       _refreshToken = await _handleTokenBeforeReauth!(_refreshToken);
     }
     if (_refreshToken == null || _refreshToken!.isEmpty) return false;
+    // KitchenOwlPlus: another tab already rotated the login since this tab
+    // last did: use the access token it saved instead of refreshing again.
+    if (_readSharedAccessToken != null &&
+        knownRefreshToken != null &&
+        knownRefreshToken.isNotEmpty &&
+        knownRefreshToken != _refreshToken) {
+      final shared = await _readSharedAccessToken!();
+      if (shared != null && shared.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $shared';
+        return true;
+      }
+    }
     final _headers = Map<String, String>.from(headers);
     _headers['Authorization'] = 'Bearer $_refreshToken';
     try {
@@ -399,7 +440,7 @@ class ApiService {
 
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);
-        headers['Authorization'] = 'Bearer ${body['access_token']}';
+        await _useAccessToken(body['access_token']);
         _refreshToken = body['refresh_token'];
         if (_handleTokenRotation != null) {
           await _handleTokenRotation!(_refreshToken!);
@@ -424,7 +465,7 @@ class ApiService {
     );
     if (res.statusCode == 200) {
       final body = jsonDecode(res.body);
-      headers['Authorization'] = 'Bearer ${body['access_token']}';
+      await _useAccessToken(body['access_token']);
       _refreshToken = body['refresh_token'];
       _setConnectionState(Connection.authenticated);
 
@@ -478,7 +519,7 @@ class ApiService {
     );
     if (res.statusCode == 200) {
       final body = jsonDecode(res.body);
-      headers['Authorization'] = 'Bearer ${body['access_token']}';
+      await _useAccessToken(body['access_token']);
       _refreshToken = body['refresh_token'];
       _setConnectionState(Connection.authenticated);
 
@@ -508,7 +549,7 @@ class ApiService {
     );
     if (res.statusCode == 200) {
       final body = jsonDecode(res.body);
-      headers['Authorization'] = 'Bearer ${body['access_token']}';
+      await _useAccessToken(body['access_token']);
       _refreshToken = body['refresh_token'];
       _setConnectionState(Connection.authenticated);
 
@@ -564,7 +605,7 @@ class ApiService {
         // Successfully linked account
         return (null, body['msg'] as String);
       }
-      headers['Authorization'] = 'Bearer ${body['access_token']}';
+      await _useAccessToken(body['access_token']);
       _refreshToken = body['refresh_token'];
       _setConnectionState(Connection.authenticated);
 
