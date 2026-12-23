@@ -39,7 +39,7 @@
   <ol>
     <li>Make sure you're signed in to KitchenOwl in this browser.</li>
     <li>Open a recipe page and click <strong>Send to KitchenOwl</strong> in your bookmarks bar.</li>
-    <li>A new tab opens with the import screen. Check the ingredients and save.</li>
+    <li>The import screen opens in a KitchenOwl tab (the same tab each time). Check the ingredients and save.</li>
   </ol>
   <p>It also sends the recipe's <strong>Notes</strong> section when the page has one.
      If you added this bookmark before, drag it again to get the newer version.</p>
@@ -103,7 +103,7 @@
     }
     var bytes = unescape(encodeURIComponent(JSON.stringify(payload)));
     var encoded = btoa(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    window.open(origin + '/import-recipe#' + encoded, '_blank');
+    window.open(origin + '/import-recipe?t=' + Date.now() + '#' + encoded, 'kitchenowl');
   }
 
   // The bookmarklet targets whichever server served this page.

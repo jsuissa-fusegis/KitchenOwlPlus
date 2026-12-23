@@ -17,6 +17,13 @@ class AuthCubit extends Cubit<AuthState> {
     ApiService.setTokenRotationHandler((token) =>
         SecureStorage.getInstance().write(key: 'TOKEN', value: token));
     if (reloadTokenBeforeRequest) {
+      // KitchenOwlPlus: tabs share the access token too, so they don't
+      // refresh the same login at once (the server then logs everyone out)
+      ApiService.setSharedAccessTokenHandlers(
+        write: (token) =>
+            SecureStorage.getInstance().write(key: 'ACCESS_TOKEN', value: token),
+        read: () => SecureStorage.getInstance().read(key: 'ACCESS_TOKEN'),
+      );
       ApiService.setTokenBeforeReauthHandler((token) {
         if (token == null) return Future.value(token);
 
@@ -252,6 +259,7 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> logout() async {
     emit(const Loading());
     await SecureStorage.getInstance().delete(key: 'TOKEN');
+    await SecureStorage.getInstance().delete(key: 'ACCESS_TOKEN');
     await MemStorage.getInstance().clearAll();
     await PreferenceStorage.getInstance().delete(key: "lastHouseholdId");
     await ApiService.getInstance().logout();
@@ -267,6 +275,7 @@ class AuthCubit extends Cubit<AuthState> {
     emit(const Loading());
     await PreferenceStorage.getInstance().delete(key: 'URL');
     await SecureStorage.getInstance().delete(key: 'TOKEN');
+    await SecureStorage.getInstance().delete(key: 'ACCESS_TOKEN');
     await MemStorage.getInstance().clearAll();
     ApiService.getInstance().dispose();
     refresh();

@@ -76,6 +76,12 @@ Base: upstream `v0.9.1`.
   KitchenOwlers" (English).
 
 ### Fixed
+- Web app: having KitchenOwl open in two tabs (e.g. after a bookmarklet import) kept signing you
+  out. Each tab refreshed the shared login and cancelled the other tab's token; refreshing at the
+  same moment looked like token theft to the server, which logs out everywhere. Tabs now share the
+  access token and take turns refreshing (Web Locks). Also an upstream bug.
+- Bookmarklet: opens the import screen in the same "kitchenowl" tab each time instead of a new tab
+  (re-drag the bookmarklet to update).
 - Household settings → Categories: drag a category by its ≡ handle to reorder it right away.
   With a mouse, dragging the row itself started swipe-to-delete, and the press-and-hold reorder
   was easy to miss (it still works).
