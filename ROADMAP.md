@@ -38,16 +38,20 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [ ] Backup of `/data` (SQLite + uploads) to a free location; test a restore
 - [ ] Create admin, then `DISABLE_ONBOARDING=true`
 
-### v0.4 - Plan & shop  (status: planned)
-- [ ] Review what upstream already does (adding recipes to the list, meal planner) before building
-- [ ] Pick several recipes → one merged shopping list (combine quantities)
+### v0.4 - Plan & shop  (status: mostly done)
+- [x] Review what upstream already does (adding recipes to the list, meal planner) before building
+- [x] Pick several recipes → one merged shopping list: plan them, then the planner's cart button
+      (recipes + note items). Same-unit amounts add up ("1" + "2" = "3", "1 medium" + "2 medium");
+      metric converts (500 g + 1 kg = 1500 g)
+- [ ] Add up US units too (tsp/tbsp/cup, oz/lb); today "1 cup" + "2 tbsp" stays "1 cup, 2 tbsp"
 - [ ] "Can make / almost can make": rank recipes by missing ingredients
+      (partial: recipe search "mushroom, garlic" finds recipes that use all of them)
 
 ### v0.5 - Everyday polish  (status: done, testing locally)
 Quick wins:
 - [x] Planner: rename "Discover recipes" to "Discover Recipes from Other KitchenOwlers"
 - [x] Hide Balances: Household settings → Features → turn off Balances (needed the grey-box fix below)
-- [x] Manual category order: Household settings → Categories, long-press drag; list sort "Category" (needed the grey-box fix)
+- [x] Manual category order: Household settings → Categories, drag by the ≡ handle (or long press); list sort "Category"
 - [x] Fix grey box in household settings Features list + Categories page (`reorderables` broken on Flutter 3.50)
 - [x] Shopping-trip gap for algorithmic sorting: `SHOPPING_TRIP_GAP_MINUTES` env var (default 10 min *between ticks*)
 - [x] Recipes without servings default to 1; offer ½ as a serving amount when scaling
