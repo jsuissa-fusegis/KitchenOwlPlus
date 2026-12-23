@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:kitchenowl/cubits/recipe_cubit.dart';
+import 'package:kitchenowl/helpers/cooking_cue_markdown.dart';
 import 'package:kitchenowl/helpers/recipe_item_markdown_extension.dart';
 import 'package:kitchenowl/helpers/short_image_markdown_extension.dart';
 import 'package:kitchenowl/kitchenowl.dart';
@@ -77,6 +78,8 @@ class RecipeMarkdownBody extends StatelessWidget {
           [
             ShortImageMarkdownSyntax(),
             RecipeExplicitItemMarkdownSyntax(recipe),
+            // KitchenOwlPlus: highlight temperatures and times
+            ...cookingCueSyntaxes(),
           ],
     );
 
@@ -92,6 +95,8 @@ class RecipeMarkdownBody extends StatelessWidget {
                 RecipeCubitItemMarkdownBuilder(
                   cubit: BlocProvider.of<RecipeCubit>(context),
                 ),
+            cookTempTag: CookingCueMarkdownBuilder.temperature(),
+            cookTimeTag: CookingCueMarkdownBuilder.time(),
           },
           extensionSet: extensionSet,
           imageBuilder: (uri, title, alt) => Image(

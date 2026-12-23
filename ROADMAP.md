@@ -1,6 +1,6 @@
 # Roadmap (KitchenOwlPlus fork)
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-23_
 
 ## Vision
 Pull recipes from everywhere (websites, OneNote) into one KitchenOwl, then go from "pick recipes"
@@ -61,6 +61,9 @@ Ingredients:
 - [x] Emoji icons for categories (add/rename dialog)
 - [x] Search recipes by ingredient, comma = all of them (feeds "what can I make" in v0.4)
 - [x] Suggest tags from a recipe: vegan / vegetarian / main protein; pasta, soup, salad, appetizer, side, main (rule-based, free)
+- [x] AVIF photos converted to JPEG (imports and uploads)
+- [x] Paste a recipe photo (Paste button + Ctrl+V) for sites that block photo downloads
+- [x] Highlight temperatures and times in recipe steps (orange heat, blue time pills)
 Planner (Mealie-style):
 - [x] Week calendar (Sunday first); drag and drop + Move to… for days and meals
 - [x] Non-recipe entries: title ("Bagel") + optional items, addable to the shopping list
@@ -69,6 +72,8 @@ Planner (Mealie-style):
 - [x] Google Calendar sync: "not cooking" events (eat out, leftovers, ...) become dinner notes
 
 ## Backlog / ideas
+- Tap a highlighted time to start a timer (cooking mode)
+- Keep a failed photo's URL and offer "Retry photo" in the recipe editor
 - "Can make / almost can make": rank recipes by missing ingredients (start by typing what's on
   hand, plus always-have staples). Partial today: recipe search "mushroom, garlic"
 - Add up US units on the shopping list (tsp/tbsp/cup, oz/lb); today "1 cup" + "2 tbsp" stays as is
@@ -121,3 +126,5 @@ Planner (Mealie-style):
 - 2026-12-22 - No plain "delivery" keyword by default - matches "Furniture delivery"; "food delivery" instead.
 - 2026-12-23 - Web tabs share the access token and refresh one at a time (Web Locks), instead of loosening the server's refresh-token reuse check - keeps the theft protection; the bug was the client racing itself.
 - 2026-12-23 - Bookmarklet reuses one named "kitchenowl" tab - fewer tabs, fewer parallel refreshes.
+- 2026-12-23 - Temperatures/times highlighted at display time with Markdown inline syntaxes, not stored markup - works for every existing recipe and import; no data change.
+- 2026-12-23 - AVIF converted to JPEG on the server rather than adding AVIF to allowed types - the official apps and older browsers can't show AVIF.

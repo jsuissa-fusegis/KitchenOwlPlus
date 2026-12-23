@@ -16,6 +16,7 @@ import 'package:kitchenowl/pages/item_page.dart';
 import 'package:kitchenowl/pages/item_search_page.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/widgets/recipe_tag_suggestions_row.dart';
+import 'package:kitchenowl/widgets/paste_image_target.dart';
 import 'package:kitchenowl/widgets/recipe_time_settings.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
 import 'package:tuple/tuple.dart';
@@ -213,12 +214,16 @@ class _AddUpdateRecipePageState extends State<AddUpdateRecipePage> {
                               bloc: cubit,
                               buildWhen: (previous, current) =>
                                   previous.image != current.image,
-                              builder: (context, state) => ImageSelector(
-                                tooltip: AppLocalizations.of(context)!
-                                    .recipeImageSelect,
-                                image: state.image,
-                                originalImage: cubit.recipe.image,
-                                setImage: cubit.setImage,
+                              // KitchenOwlPlus: Paste button + Ctrl+V for photos
+                              builder: (context, state) => PasteImageTarget(
+                                onImage: cubit.setImage,
+                                child: ImageSelector(
+                                  tooltip: AppLocalizations.of(context)!
+                                      .recipeImageSelect,
+                                  image: state.image,
+                                  originalImage: cubit.recipe.image,
+                                  setImage: cubit.setImage,
+                                ),
                               ),
                             ),
                             Padding(

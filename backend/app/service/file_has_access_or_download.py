@@ -8,6 +8,7 @@ from PIL import Image
 from app.errors import ForbiddenRequest
 from app.service.bounded_fetch import MAX_PHOTO_BYTES, fetch_bounded
 from app.util.filename_validator import allowed_file
+from app.service.image_conversion import needs_conversion, to_jpeg
 from app.config import UPLOAD_FOLDER
 from app.models import File
 from flask_jwt_extended import current_user
@@ -55,11 +56,18 @@ def file_has_access_or_download(
         # KitchenOwlPlus: skip error pages; a missing Content-Type used to raise KeyError
         if not resp.ok:
             return None
+        content = resp.content
         ext = guess_extension(resp.headers.get("content-type", ""))
+        # KitchenOwlPlus: store AVIF photos as JPEG instead of dropping them
+        if needs_conversion(resp.headers.get("content-type"), newPhoto.split("?")[0]):
+            converted = to_jpeg(content)
+            if converted is None:
+                return None
+            content, ext = converted, ".jpg"
         if ext and allowed_file("file" + ext):
             filename = secure_filename(str(uuid.uuid4()) + ext)
             with open(os.path.join(UPLOAD_FOLDER, filename), "wb") as o:
-                o.write(resp.content)
+                o.write(content)
             blur = None
             try:
                 with Image.open(os.path.join(UPLOAD_FOLDER, filename)) as image:
