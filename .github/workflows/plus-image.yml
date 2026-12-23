@@ -1,0 +1,79 @@
+# KitchenOwlPlus (fork-only): build the single image (Flutter web + backend) and push it to
+# Docker Hub, which the GCP VM pulls from. Why Docker Hub and not GHCR: the VM has IPv6 only
+# (an external IPv4 isn't in GCP's free tier) and ghcr.io has no IPv6 address.
+# Why CI at all: the e2-micro (1 GB RAM) can't build Flutter.
+#
+# Tags: pushing a fork release tag vX.Y.Z-plus.N publishes :vX.Y.Z-plus.N and :latest;
+# a push to main publishes :main and :sha-<short>. Production pins a release tag.
+#
+# Secrets (repo settings): DOCKERHUB_USERNAME, DOCKERHUB_TOKEN (a Docker Hub personal access
+# token with "Read & Write", not "Delete"; free accounts can't scope it to one repo). Named differently from upstream's DOCKER_HUB_* secrets so the
+# disabled upstream workflows can never push with them if someone re-enables one.
+name: Plus image (Docker Hub)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - kitchenowl/**
+      - backend/**
+      - Dockerfile
+      - .github/workflows/plus-image.yml
+    tags:
+      - "v*-plus.*"
+  workflow_dispatch:
+
+# Only the newest run per ref matters; an older build of the same ref is wasted minutes.
+concurrency:
+  group: plus-image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # Actions pinned to commit SHAs (tag in the comment) so a moved tag can't change what runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/kitchenowlplus
+          tags: |
+            type=match,pattern=v.*-plus\..*
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=ref,event=branch
+            type=sha,enable=${{ github.ref == 'refs/heads/main' }}
+          # The Dockerfile's source label points at upstream; point it at the fork.
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          # The e2-micro is x86; skipping arm64 halves build time.
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # GitHub's cache (free, 10 GB per repo) keeps the Flutter clone/build layers between runs.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Image digest
+        run: echo "Pushed ${{ steps.build.outputs.digest }}"
