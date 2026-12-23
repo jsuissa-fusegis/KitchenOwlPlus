@@ -12,7 +12,8 @@ It's used by one household. We develop locally in Docker, then deploy to a GCP e
 - `kitchenowl/`: Flutter app (web + mobile). The `flutter/` submodule is NOT checked out; the
   Dockerfile clones Flutter itself.
 - `Dockerfile` (root): a single image with the Flutter web build and the backend, served on :8080.
-- `deploy/`: **fork-only** compose files, `.env.example`, and later the Caddy/GCP files.
+- `deploy/`: **fork-only** compose files and env templates; `deploy/gcp/` has the VM setup
+  script and the production runbook (GCP e2-micro, IPv6-only, Cloudflare Tunnel, Docker Hub image).
 
 ## Commands
 - Run locally: `cp deploy/.env.example deploy/.env` (set `JWT_SECRET_KEY`), then
@@ -49,5 +50,5 @@ It's used by one household. We develop locally in Docker, then deploy to a GCP e
 - Every outbound fetch of an untrusted URL goes through a `requests_hardened` manager (SSRF
   filter) via `app/service/bounded_fetch.fetch_bounded` (size/time caps).
 - Production: `OPEN_REGISTRATION=false`. Set `DISABLE_ONBOARDING=true` once the admin exists.
-  Only 80/443 are public; SSH goes through IAP only.
+  No inbound ports are public (Cloudflare Tunnel dials out); SSH goes through IAP only.
 - LLM fallback = paid API calls. Mention the cost before turning it on or widening its use.
