@@ -95,6 +95,11 @@ Base: upstream `v0.9.1`.
 - GitHub Actions workflow `plus-image.yml`: builds the image (amd64) and pushes it to Docker Hub
   as `<user>/kitchenowlplus` (`:main` on pushes to main; `:vX.Y.Z-plus.N` + `:latest` on fork
   release tags). Needs the `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` repo secrets.
+- Production deploy for a free GCP e2-micro: `deploy/docker-compose.prod.yml` (CI image +
+  Cloudflare Tunnel, no published ports, host networking for the IPv6-only VM, memory caps, log
+  rotation), env templates that keep the tunnel token and app secrets in separate files,
+  `deploy/gcp/setup-vm.sh` (Docker, ufw allowing only IAP SSH, `/opt/kitchenowlplus`, generates
+  `JWT_SECRET_KEY` on the VM) and a runbook in `deploy/gcp/README.md`.
 
 ### Changed
 - Meal planner: the list of planned recipes is replaced by the week calendar (recent and
@@ -149,6 +154,7 @@ Key decisions and why (moved here from ROADMAP.md on 2026-12-23). Format: date -
 - 2026-12-20 - HTTPS through Caddy on own domain - simplest auto-TLS; alternatives were Tailscale (more private, needs a client on every device) and Cloudflare Tunnel.
 - 2026-12-23 - Cloudflare Tunnel instead of Caddy; VM has no external IPv4, only free Standard-tier IPv6 - an in-use IPv4 address isn't in GCP's free tier (~$3.65/month) and the goal is $0. The tunnel also means no open inbound ports (no Caddy or fail2ban needed). Tradeoffs: Cloudflare terminates TLS (sees traffic), and the server can't fetch IPv4-only recipe sites (use bookmarklet/paste).
 - 2026-12-23 - Images on Docker Hub instead of GHCR - ghcr.io has no IPv6 address.
+- 2026-12-23 - Host networking for the production containers - on a Docker bridge they'd get a private IPv6 (ULA) address and prefer the dead IPv4 path; ufw + GCP firewall keep the host ports closed.
 - 2026-12-23 - Backups to a Cloud Storage bucket, not disk snapshots - snapshots aren't in the free tier; Cloud Storage has 5 GB free in us-central1.
 - 2026-12-20 - Build images in CI and pull on the VM - a Flutter web build won't fit in e2-micro's 1 GB.
 - 2026-12-20 - Flutter submodule not checked out locally - ~1 GB, and the Dockerfile clones Flutter anyway.

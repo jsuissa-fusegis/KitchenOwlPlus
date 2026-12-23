@@ -42,11 +42,12 @@ reached only through a Cloudflare Tunnel. Nothing billable on GCP without an exp
 - [x] Domain `digitalsandbar.com` → Cloudflare free plan (fixed a dangling Route 53 delegation); tunnel `kitchenowlplus` routes
       https://kitchenowlplus.digitalsandbar.com → `http://kitchenowl:8080`
 - [x] GitHub Actions: build image, push to **Docker Hub** (ghcr.io has no IPv6; VM can't build Flutter in 1 GB RAM)
-- [ ] `deploy/docker-compose.prod.yml` + cloudflared (Cloudflare Tunnel); Docker IPv6 egress for the app container
-- [ ] VM bootstrap script + runbook in `deploy/gcp/` (Docker, cloudflared, compose, systemd)
+- [x] `deploy/docker-compose.prod.yml` + cloudflared (Cloudflare Tunnel); host networking so containers use the VM's IPv6
+- [x] VM bootstrap script + runbook in `deploy/gcp/` (Docker, ufw, app folder)
+- [x] First deploy on the VM (2026-12-23): live at https://kitchenowlplus.digitalsandbar.com, ~160 MB RAM
 - [ ] Clearer import error for sites without IPv6 → point to bookmarklet / Paste recipe
 - [ ] Backup of `/data` (SQLite + uploads) to a Cloud Storage bucket (us-central1, under 5 GB) with expiring old copies; test a restore
-- [ ] Create admin, then `DISABLE_ONBOARDING=true`
+- [x] Create admin, then `DISABLE_ONBOARDING=true`
 
 ### v0.4 - Plan & shop  (status: done; rest in backlog)
 - [x] Review what upstream already does (adding recipes to the list, meal planner) before building

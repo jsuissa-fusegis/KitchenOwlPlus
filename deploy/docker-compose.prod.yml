@@ -1,0 +1,48 @@
+# Production on the GCP e2-micro: the CI-built image + a Cloudflare Tunnel. No ports are
+# published and no inbound firewall rule exists; cloudflared dials out to Cloudflare.
+# Lives on the VM as /opt/kitchenowlplus/docker-compose.yml (see deploy/gcp/README.md).
+#
+# Two env files on purpose, so each container only sees its own secrets:
+#   .env            compose variables: image tag, TUNNEL_TOKEN (cloudflared only)
+#   kitchenowl.env  app settings: JWT_SECRET_KEY, FRONT_URL, ... (kitchenowl only)
+#
+# Why host networking: the VM has IPv6 only (no external IPv4; it isn't free). On a Docker
+# bridge, containers get a private IPv6 (ULA) address, and address selection (RFC 6724) then
+# prefers the dead IPv4 path, so every outbound fetch would stall until timeout. With the host
+# network they use the VM's public IPv6 directly. Port 8080/5000 stay unreachable from outside:
+# GCP's implied deny-ingress rule plus ufw on the VM (setup-vm.sh) only allow SSH via IAP.
+name: kitchenowlplus
+
+services:
+  kitchenowl:
+    image: docker.io/${DOCKERHUB_USER:?set in .env}/kitchenowlplus:${KITCHENOWL_TAG:?set in .env}
+    restart: unless-stopped
+    network_mode: host
+    env_file: kitchenowl.env
+    volumes:
+      # Bind mount (not a named volume) so backups can read /opt/kitchenowlplus/data directly.
+      - ./data:/data
+    # Keep a runaway import from taking the whole 1 GB VM down with it (swap absorbs spikes).
+    mem_limit: 640m
+    logging: &logging
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  cloudflared:
+    # Pinned: bump deliberately (Docker Hub has IPv6; ghcr.io doesn't).
+    image: docker.io/cloudflare/cloudflared:2026.12.0
+    restart: unless-stopped
+    network_mode: host
+    # --edge-ip-version 6: reach Cloudflare over IPv6, since there is no IPv4 route out.
+    # --no-autoupdate: the image tag decides the version, not the container.
+    command: tunnel --no-autoupdate --edge-ip-version 6 run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set in .env}
+    # The tunnel's published route points at http://kitchenowl:8080; with host networking
+    # that name has to be mapped to the local app by hand.
+    extra_hosts:
+      - "kitchenowl:127.0.0.1"
+    depends_on:
+      - kitchenowl
+    mem_limit: 128m
+    logging: *logging

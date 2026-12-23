@@ -1,2 +1,5 @@
 # Root .gitignore ignores .env*; re-allow only the template here. Never commit real .env files.
 !.env.example
+!.env.prod.example
+# Real app settings for production (secrets); only the .example is committed.
+kitchenowl.env
