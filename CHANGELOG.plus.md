@@ -92,6 +92,9 @@ Base: upstream `v0.9.1`.
 - `deploy/docker-compose.dev.yml` and `deploy/.env.example` to build and run the fork locally.
 - `deploy/docker-compose.test.yml`: backend tests and lint in a container (no host build deps needed).
 - `deploy/docker-compose.test.yml` `flutter` service: `flutter analyze` + `flutter test` in Docker.
+- GitHub Actions workflow `plus-image.yml`: builds the image (amd64) and pushes it to Docker Hub
+  as `<user>/kitchenowlplus` (`:main` on pushes to main; `:vX.Y.Z-plus.N` + `:latest` on fork
+  release tags). Needs the `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` repo secrets.
 
 ### Changed
 - Meal planner: the list of planned recipes is replaced by the week calendar (recent and
@@ -144,6 +147,9 @@ Key decisions and why (moved here from ROADMAP.md on 2026-12-23). Format: date -
 - 2026-12-20 - SQLite over Postgres - one household; saves ~150 MB RAM on e2-micro; backups are a simple file copy.
 - 2026-12-20 - Fork changes in `CHANGELOG.plus.md`, not `CHANGELOG.md` - upstream's is auto-generated; avoids merge conflicts.
 - 2026-12-20 - HTTPS through Caddy on own domain - simplest auto-TLS; alternatives were Tailscale (more private, needs a client on every device) and Cloudflare Tunnel.
+- 2026-12-23 - Cloudflare Tunnel instead of Caddy; VM has no external IPv4, only free Standard-tier IPv6 - an in-use IPv4 address isn't in GCP's free tier (~$3.65/month) and the goal is $0. The tunnel also means no open inbound ports (no Caddy or fail2ban needed). Tradeoffs: Cloudflare terminates TLS (sees traffic), and the server can't fetch IPv4-only recipe sites (use bookmarklet/paste).
+- 2026-12-23 - Images on Docker Hub instead of GHCR - ghcr.io has no IPv6 address.
+- 2026-12-23 - Backups to a Cloud Storage bucket, not disk snapshots - snapshots aren't in the free tier; Cloud Storage has 5 GB free in us-central1.
 - 2026-12-20 - Build images in CI and pull on the VM - a Flutter web build won't fit in e2-micro's 1 GB.
 - 2026-12-20 - Flutter submodule not checked out locally - ~1 GB, and the Dockerfile clones Flutter anyway.
 - 2026-12-20 - Cloned over HTTPS with a repo-local `gh` credential helper - the local SSH key isn't registered with this GitHub account.

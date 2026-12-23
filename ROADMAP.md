@@ -27,14 +27,25 @@ to a shopping list, and from "what's in the kitchen" to "what can I cook", with 
 - [x] Bookmarklet (desktop): send the page's JSON-LD or visible text to the review screen
 - [x] Try paste import on real OneNote recipes (works in local testing; keep an eye on it)
 
-### v0.3 - Live on GCP  (status: planned)
+### v0.3 - Live on GCP  (status: in progress)
+Setup: no external IPv4 (it isn't free); the VM has a free Standard-tier IPv6 address and is
+reached only through a Cloudflare Tunnel. Nothing billable on GCP without an explicit OK.
 - [x] SSRF review of photo download + recipe fetch (filter verified); added size/time caps
-- [ ] GitHub Actions: build image, push to GHCR (VM can't build Flutter in 1 GB RAM)
-- [ ] `deploy/docker-compose.prod.yml` + Caddyfile (auto HTTPS on your domain)
-- [ ] e2-micro (us-central1/us-west1/us-east1), standard 30 GB disk, swap, unattended-upgrades
-- [ ] Firewall 80/443 only; SSH through IAP; fail2ban on Caddy logs
-- [ ] Check external-IPv4 billing for free-tier VMs before creating the VM
-- [ ] Backup of `/data` (SQLite + uploads) to a free location; test a restore
+- [x] e2-micro in us-central1-c, standard 30 GB disk, Standard network tier, 2 GB swap,
+      unattended-upgrades with auto-reboot at 10:00 UTC (2026-12-22/23)
+- [x] Firewall: only tcp:22 from IAP (35.235.240.0/20); RDP/ICMP/internal/HTTP/HTTPS rules deleted
+- [x] External IPv4 removed (~$3.65/month); Standard-tier external IPv6 instead (VPC switched to custom mode)
+- [x] Hardening: Secure Boot on, OS Login (no SSH keys in metadata), Ops Agent removed (~130 MB RAM, metrics billable past 150 MiB)
+- [x] Daily snapshot schedule removed (snapshots aren't free; backups go to Cloud Storage instead)
+- [x] Verified the VM reaches Ubuntu mirrors, Docker Hub, Docker apt repo, Cloudflare, Cloud Storage over IPv6
+- [ ] Billing → Reports in a few days: confirm $0 (the IPv4 address was attached ~1.5 h)
+- [x] Domain `digitalsandbar.com` → Cloudflare free plan (fixed a dangling Route 53 delegation); tunnel `kitchenowlplus` routes
+      https://kitchenowlplus.digitalsandbar.com → `http://kitchenowl:8080`
+- [x] GitHub Actions: build image, push to **Docker Hub** (ghcr.io has no IPv6; VM can't build Flutter in 1 GB RAM)
+- [ ] `deploy/docker-compose.prod.yml` + cloudflared (Cloudflare Tunnel); Docker IPv6 egress for the app container
+- [ ] VM bootstrap script + runbook in `deploy/gcp/` (Docker, cloudflared, compose, systemd)
+- [ ] Clearer import error for sites without IPv6 → point to bookmarklet / Paste recipe
+- [ ] Backup of `/data` (SQLite + uploads) to a Cloud Storage bucket (us-central1, under 5 GB) with expiring old copies; test a restore
 - [ ] Create admin, then `DISABLE_ONBOARDING=true`
 
 ### v0.4 - Plan & shop  (status: done; rest in backlog)
@@ -90,6 +101,7 @@ Planner (Mealie-style):
 - Bulk URL import
 - Smarter item categorization / shopping-list ordering
 - Self-built mobile app if UI changes need to reach phones
+- IPv4 egress for URL import from IPv4-only sites (6 of 18 popular recipe sites tested, e.g. NYT Cooking, Smitten Kitchen) via Cloudflare WARP, if bookmarklet/paste gets tedious
 
 ## Decisions log
 Moved to [CHANGELOG.plus.md → Decisions](CHANGELOG.plus.md#decisions) (2026-12-23).
