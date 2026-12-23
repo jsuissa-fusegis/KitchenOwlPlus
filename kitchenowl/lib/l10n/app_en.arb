@@ -1047,5 +1047,9 @@
   "calendarSyncInvalid": "Paste the calendar's secret address in iCal format (starts with https://).",
   "calendarSyncForbidden": "Only household admins can change calendar sync.",
   "calendarSyncFailed": "Couldn't save. Are you online?",
-  "dragToReorder": "Drag to reorder"
+  "dragToReorder": "Drag to reorder",
+  "photoPaste": "Paste",
+  "photoPasteHint": "Paste a copied image (right-click a photo on a website → Copy image), or press Ctrl+V",
+  "photoPasted": "Photo pasted. Save the recipe to keep it.",
+  "photoPasteNone": "No image on the clipboard. Right-click a photo → Copy image, then try again."
 }

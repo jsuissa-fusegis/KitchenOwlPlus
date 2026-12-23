@@ -4,6 +4,7 @@ import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:fraction/fraction.dart';
+import 'package:kitchenowl/helpers/cooking_cue_markdown.dart';
 import 'package:kitchenowl/helpers/markdown_extract_item.dart';
 import 'package:kitchenowl/helpers/recipe_item_markdown_extension.dart';
 import 'package:kitchenowl/helpers/short_image_markdown_extension.dart';
@@ -93,6 +94,8 @@ class _RecipeCookingPageState extends State<RecipeCookingPage> {
           [
             ShortImageMarkdownSyntax(),
             RecipeExplicitItemMarkdownSyntax(widget.recipe),
+            // KitchenOwlPlus: highlight temperatures and times
+            ...cookingCueSyntaxes(),
           ],
     );
 
@@ -175,7 +178,12 @@ class _RecipeCookingPageState extends State<RecipeCookingPage> {
                                   'recipeItem': RecipeItemMarkdownBuilder(
                                     items: widget.recipe.items,
                                     itemScaledFactor: widget.recipeScaleFactor,
-                                  )
+                                  ),
+                                  // Font sizes here already include the
+                                  // text size slider, so no extra scaler.
+                                  cookTempTag:
+                                      CookingCueMarkdownBuilder.temperature(),
+                                  cookTimeTag: CookingCueMarkdownBuilder.time(),
                                 },
                                 textScaler: TextScaler.linear(textScaleFactor),
                                 extensionSet: extensionSet,

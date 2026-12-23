@@ -63,6 +63,13 @@ Base: upstream `v0.9.1`.
 - API (additive): `meal` and `servings` on planner entries; `POST planner/recipe/<id>/plan`
   (move/meal/servings); `planner/notes` CRUD; `planner/calendar` (+ `/sync`). Migration
   `b2c3d4e5f6a7`. New dependencies: `icalendar`, `recurring-ical-events` (pip-audit clean).
+- Recipe steps and notes **highlight temperatures and times** for quick glances while cooking:
+  temperatures and stovetop heat ("425°F", "350 degrees F", "medium-high heat") as orange pills
+  with a thermometer, times ("25-30 minutes", "1 hour 15 minutes", "overnight") as blue pills with
+  a timer. Also in cooking mode, where they grow with the text size. Pattern based, offline.
+- Recipe editor: **paste a photo**: a Paste button on the photo box (web) and Ctrl+V anywhere on
+  the page. Copy the image on the recipe site (right-click → Copy image), then paste: works even
+  when the site blocks the server from downloading the photo.
 - `SHOPPING_TRIP_GAP_MINUTES` (default 10, 1-240): the longest pause between two ticked-off items
   that still counts as one shopping trip for "Algorithmic" sorting.
 
@@ -76,6 +83,8 @@ Base: upstream `v0.9.1`.
   KitchenOwlers" (English).
 
 ### Fixed
+- **AVIF photos** are stored as JPEG instead of being dropped on import or refused on upload
+  (more and more recipe sites serve AVIF).
 - Web app: having KitchenOwl open in two tabs (e.g. after a bookmarklet import) kept signing you
   out. Each tab refreshed the shared login and cancelled the other tab's token; refreshing at the
   same moment looked like token theft to the server, which logs out everywhere. Tabs now share the

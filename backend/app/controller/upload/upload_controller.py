@@ -11,6 +11,7 @@ from app.config import UPLOAD_FOLDER
 from app.errors import NotFoundRequest
 from app.models import File
 from app.util.filename_validator import allowed_file
+from app.service.image_conversion import needs_conversion, to_jpeg
 
 upload = Blueprint("upload", __name__)
 
@@ -26,6 +27,13 @@ def upload_file():
     # empty file without a filename.
     if file.filename == "":
         return jsonify({"msg": "missing filename"})
+
+    # KitchenOwlPlus: AVIF uploads are stored as JPEG
+    if file and file.filename and needs_conversion(filename=file.filename):
+        converted = to_jpeg(file.read())
+        if converted is None:
+            raise Exception("Invalid usage.")
+        return jsonify(_store_converted(converted).obj_to_dict())
 
     if file and file.filename and allowed_file(file.filename):
         filename = secure_filename(
@@ -45,6 +53,22 @@ def upload_file():
         return jsonify(f.obj_to_dict())
 
     raise Exception("Invalid usage.")
+
+
+def _store_converted(jpeg: bytes) -> File:
+    """KitchenOwlPlus: save converted JPEG bytes as an uploaded file."""
+    filename = secure_filename(str(uuid.uuid4()) + ".jpg")
+    path = os.path.join(UPLOAD_FOLDER, filename)
+    with open(path, "wb") as out:
+        out.write(jpeg)
+    blur = None
+    try:
+        with Image.open(path) as image:
+            image.thumbnail((100, 100))
+            blur = blurhash.encode(image, x_components=4, y_components=3)
+    except Exception:
+        pass
+    return File(filename=filename, blur_hash=blur, created_by=current_user.id).save()
 
 
 @upload.route("<filename>", methods=["GET"])
