@@ -6,6 +6,12 @@ Base: upstream `v0.9.1`.
 
 ## [Unreleased]
 
+## [0.9.1-plus.3] - 2026-12-24
+### Fixed
+- After an update, browsers kept running the previous version for up to 4 hours: Cloudflare
+  overrides the server's no-cache header on `flutter_bootstrap.js`. Its URL now has a content hash.
+  This also made Android sharing say "Nothing to import" (new Share entry, old app).
+
 ## [0.9.1-plus.2] - 2026-12-24
 ### Added
 - **Share from Android**: with the web app installed (Chrome → ⋮ → Install app), KitchenOwl is in
