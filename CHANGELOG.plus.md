@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: `<
 Base: upstream `v0.9.1`.
 
 ## [Unreleased]
+
+## [0.9.1-plus.1] - 2026-12-23
 ### Upgrading (from upstream v0.9.1 or an earlier fork build)
 - Three database migrations run on start, all additive (existing data is unchanged):
   `a1b2c3d4e5f6` (ingredient original text / prep), `b2c3d4e5f6a7` (meal slots, servings,
