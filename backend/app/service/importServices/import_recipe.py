@@ -65,3 +65,4 @@ def importRecipe(household_id: int, args: dict, overwrite: bool = False):
             con.tag = tag
             con.recipe = recipe
             con.save()
+    return recipe

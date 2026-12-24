@@ -7,6 +7,7 @@ import 'package:kitchenowl/cubits/settings_cubit.dart';
 import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/models/item.dart';
+import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/services/location_service.dart';
 import 'package:kitchenowl/widgets/choice_scroll.dart';
@@ -123,6 +124,26 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     }
   }
 
+  /// KitchenOwlPlus: empties the list after a confirmation.
+  Future<void> _clearList(
+    ShoppinglistCubit cubit,
+    ShoppingList shoppingList,
+  ) async {
+    final loc = AppLocalizations.of(context)!;
+    final confirmed = await askForConfirmation(
+      context: context,
+      title: Text(loc.shoppingListClear),
+      content: Text(
+        loc.shoppingListClearConfirm(
+          shoppingList.items.length,
+          shoppingList.name,
+        ),
+      ),
+      confirmText: loc.clear,
+    );
+    if (confirmed) await cubit.clear(shoppingList);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
@@ -191,14 +212,34 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                         ),
                   right: Padding(
                     padding: const EdgeInsets.only(right: 16, bottom: 6),
-                    child: TrailingIconTextButton(
-                      onPressed: cubit.incrementSorting,
-                      text: state.sorting == ShoppinglistSorting.alphabetical
-                          ? AppLocalizations.of(context)!.sortingAlphabetical
-                          : state.sorting == ShoppinglistSorting.algorithmic
-                              ? AppLocalizations.of(context)!.sortingAlgorithmic
-                              : AppLocalizations.of(context)!.category,
-                      icon: const Icon(Icons.sort),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TrailingIconTextButton(
+                          onPressed: cubit.incrementSorting,
+                          text: state.sorting ==
+                                  ShoppinglistSorting.alphabetical
+                              ? AppLocalizations.of(context)!
+                                  .sortingAlphabetical
+                              : state.sorting == ShoppinglistSorting.algorithmic
+                                  ? AppLocalizations.of(context)!
+                                      .sortingAlgorithmic
+                                  : AppLocalizations.of(context)!.category,
+                          icon: const Icon(Icons.sort),
+                        ),
+                        // KitchenOwlPlus
+                        if (state.selectedShoppinglist?.items.isNotEmpty ??
+                            false)
+                          IconButton(
+                            onPressed: () => _clearList(
+                              cubit,
+                              state.selectedShoppinglist!,
+                            ),
+                            tooltip: AppLocalizations.of(context)!
+                                .shoppingListClear,
+                            icon: const Icon(Icons.delete_sweep_outlined),
+                          ),
+                      ],
                     ),
                   ),
                 );

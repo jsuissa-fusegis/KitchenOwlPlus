@@ -5,6 +5,7 @@ from .expense import Expense, ExpensePaidFor
 from .settings import Settings
 from .history import History, Status
 from .recipe import RecipeTags, RecipeItems, Recipe
+from .recipe_link import RecipeLink
 from .planner import Planner
 from .meal_plan import PlannerNote, PlannerNoteItem, PlannerCalendarFeed
 from .tag import Tag

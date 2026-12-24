@@ -57,6 +57,19 @@ class ShoppingList extends Model {
         locations: locations ?? this.locations,
       );
 
+  /// KitchenOwlPlus: this list after [removed] moved from the items to the
+  /// recent items.
+  ShoppingList withItemsRemoved(List<ShoppinglistItem> removed) {
+    final names = removed.map((e) => e.name).toSet();
+    return copyWith(
+      items: items.where((e) => !names.contains(e.name)).toList(),
+      recentItems: [
+        ...removed.map((e) => ItemWithDescription.fromItem(item: e)),
+        ...recentItems.where((e) => !names.contains(e.name)),
+      ],
+    );
+  }
+
   @override
   List<Object?> get props => [id, name, items, recentItems, locations];
 

@@ -10,6 +10,7 @@ enum RecipeScrapeStatus {
   usingAi,
   // KitchenOwlPlus
   blockedBySite,
+  siteUnreachable,
   parsingText,
   aiUnavailable;
 
@@ -24,6 +25,7 @@ enum RecipeScrapeStatus {
         'detecting_ingredients_ai' => RecipeScrapeStatus.detectingIngredientsAi,
         'using_ai' => RecipeScrapeStatus.usingAi,
         'blocked_by_site' => RecipeScrapeStatus.blockedBySite,
+        'site_unreachable' => RecipeScrapeStatus.siteUnreachable,
         'parsing_text' => RecipeScrapeStatus.parsingText,
         'ai_unavailable' => RecipeScrapeStatus.aiUnavailable,
         _ => null,

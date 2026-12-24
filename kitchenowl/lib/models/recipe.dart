@@ -1,5 +1,6 @@
 import 'package:fraction/fraction.dart';
 import 'package:kitchenowl/models/item.dart';
+import 'package:kitchenowl/models/linked_recipe.dart';
 import 'package:kitchenowl/models/model.dart';
 import 'package:kitchenowl/models/tag.dart';
 
@@ -26,6 +27,10 @@ class Recipe extends Model {
   final int? householdId;
   final bool curated;
 
+  /// KitchenOwlPlus: recipes this one contains. Null = unknown (not sent back
+  /// to the server); use `links` for reading.
+  final List<LinkedRecipe>? linkedRecipes;
+
   /// The household this recipe belongs to, the contained field is not complete and should only be used for external recipes
   final Household? household;
 
@@ -48,6 +53,7 @@ class Recipe extends Model {
     this.householdId,
     this.household,
     this.curated = false,
+    this.linkedRecipes,
   });
 
   factory Recipe.fromJson(Map<String, dynamic> map) {
@@ -96,6 +102,7 @@ class Recipe extends Model {
           ? Household.fromJson(map['household'])
           : null,
       curated: map['server_curated'] ?? false,
+      linkedRecipes: LinkedRecipe.listFromJson(map['linked_recipes']),
     );
   }
 
@@ -115,6 +122,7 @@ class Recipe extends Model {
     Set<DateTime>? plannedCookingDates,
     int? householdId,
     bool? curated,
+    List<LinkedRecipe>? linkedRecipes,
   }) =>
       Recipe(
         id: id,
@@ -135,6 +143,7 @@ class Recipe extends Model {
         visibility: visibility ?? this.visibility,
         householdId: householdId ?? this.householdId,
         household: this.household,
+        linkedRecipes: linkedRecipes ?? this.linkedRecipes,
       );
 
   /// KitchenOwlPlus: servings used as the base for scaling. Recipes saved
@@ -152,6 +161,7 @@ class Recipe extends Model {
 
     return copyWith(
       items: items.map((item) => item.withFactor(factor)).toList(),
+      linkedRecipes: linkedRecipes?.map((l) => l.withFactor(factor)).toList(),
     );
   }
 
@@ -175,6 +185,7 @@ class Recipe extends Model {
         householdId,
         household,
         curated,
+        linkedRecipes,
       ];
 
   @override
@@ -191,6 +202,8 @@ class Recipe extends Model {
         "items": items.map((e) => e.toJson()).toList(),
         "tags": tags.map((e) => e.toString()).toList(),
         "server_curated": curated,
+        if (linkedRecipes != null)
+          "linked_recipes": linkedRecipes!.map((l) => l.toJson()).toList(),
       };
 
   @override
@@ -204,6 +217,8 @@ class Recipe extends Model {
       "planned_cooking_dates":
           plannedCookingDates.map((e) => e.millisecondsSinceEpoch).toList(),
       "household_id": householdId,
+      if (linkedRecipes != null)
+        "linked_recipes": linkedRecipes!.map((l) => l.toJsonWithId()).toList(),
     });
 
   List<RecipeItem> get optionalItems => items.where((e) => e.optional).toList();

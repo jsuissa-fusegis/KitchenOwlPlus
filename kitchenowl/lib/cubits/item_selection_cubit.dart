@@ -1,10 +1,14 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/models/item.dart';
+import 'package:kitchenowl/models/linked_recipe.dart';
 import 'package:kitchenowl/models/planner.dart';
 
 class ItemSelectionCubit extends Cubit<ItemSelectionState> {
-  ItemSelectionCubit(List<RecipePlan> plans) : super(ItemSelectionState(plans));
+  // KitchenOwlPlus: recipes inside a planned recipe get their own section
+  ItemSelectionCubit(List<RecipePlan> plans)
+      : super(ItemSelectionState(
+            plans.expand((p) => p.withLinkedPlans()).toList()));
 
   bool _isPastPlan(RecipePlan plan) {
     if (plan.cookingDate == null || plan.isWithoutPlannedDay) return false;
@@ -35,13 +39,22 @@ class ItemSelectionCubit extends Cubit<ItemSelectionState> {
     final s = Map.of(state.selectedItems);
     if (!s.containsKey(recipe)) return;
     s[recipe] = {};
+    // KitchenOwlPlus: leftover sauce also means not making what's in it
+    for (final plan in state.plans) {
+      if (recipe.isAbove(plan)) s[plan] = {};
+    }
     emit(state.copyWith(selectedItems: s));
   }
 
   void add(RecipePlan recipe) {
     final s = Map.of(state.selectedItems);
     if (!s.containsKey(recipe)) return;
-    s[recipe] = Set.of(recipe.recipeWithYields.mandatoryItems);
+    s[recipe] = recipe.recipeWithYields.ownItemsToBuy.toSet();
+    for (final plan in state.plans) {
+      if (recipe.isAbove(plan)) {
+        s[plan] = plan.recipeWithYields.ownItemsToBuy.toSet();
+      }
+    }
     emit(state.copyWith(selectedItems: s));
   }
 
@@ -86,9 +99,9 @@ class ItemSelectionState extends Equatable {
             }
             return MapEntry(
               plan,
-              isPast
+              isPast || (plan is LinkedRecipePlan && plan.optional)
                   ? <RecipeItem>{}
-                  : plan.recipeWithYields.mandatoryItems.toSet(),
+                  : plan.recipeWithYields.ownItemsToBuy.toSet(),
             );
           }),
         );
@@ -125,6 +138,14 @@ class ItemSelectionState extends Equatable {
       );
       return !planDay.isBefore(today);
     }).toList();
+  }
+
+  /// KitchenOwlPlus: whether [plan]'s own section is ticked. A meal made only
+  /// of other recipes has nothing itself, so it follows those.
+  bool isPlanSelected(RecipePlan plan) {
+    final own = plan.recipeWithYields.ownItemsToBuy;
+    if (own.isNotEmpty) return selectedItems[plan]!.containsAll(own);
+    return plans.any((p) => plan.isAbove(p) && selectedItems[p]!.isNotEmpty);
   }
 
   @override

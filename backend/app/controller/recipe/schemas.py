@@ -1,6 +1,26 @@
 from marshmallow import EXCLUDE, fields, Schema, validate
 
 
+class LinkedRecipe(Schema):
+    """KitchenOwlPlus: a recipe contained in the recipe being saved."""
+
+    class Meta:
+        unknown = EXCLUDE
+
+    recipe_id = fields.Integer(required=True)
+    batches = fields.Float(
+        load_default=1.0, validate=validate.Range(min=0.01, max=100)
+    )
+    item_name = fields.String(
+        allow_none=True, load_default=None, validate=validate.Length(max=128)
+    )
+
+
+# Omitted by older clients: the stored links are kept.
+def _linked_recipes():
+    return fields.List(fields.Nested(LinkedRecipe), validate=validate.Length(max=20))
+
+
 class AddRecipe(Schema):
     class Meta:
         unknown = EXCLUDE
@@ -25,6 +45,7 @@ class AddRecipe(Schema):
     visibility = fields.Integer(validate=lambda a: a >= 0)
     items = fields.List(fields.Nested(RecipeItem()))
     tags = fields.List(fields.String())
+    linked_recipes = _linked_recipes()
 
 
 class UpdateRecipe(Schema):
@@ -51,6 +72,7 @@ class UpdateRecipe(Schema):
     visibility = fields.Integer(validate=lambda a: a >= 0)
     items = fields.List(fields.Nested(RecipeItem()))
     tags = fields.List(fields.String())
+    linked_recipes = _linked_recipes()
 
 
 class SearchByNameRequest(Schema):

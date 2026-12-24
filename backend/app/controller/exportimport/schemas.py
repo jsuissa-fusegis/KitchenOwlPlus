@@ -1,4 +1,4 @@
-from marshmallow import EXCLUDE, fields, Schema
+from marshmallow import EXCLUDE, fields, Schema, validate
 
 
 class ImportSchema(Schema):
@@ -21,6 +21,17 @@ class ImportSchema(Schema):
             optional = fields.Boolean(load_default=False)
             description = fields.String(load_default="")
 
+        # KitchenOwlPlus
+        class LinkedRecipe(Schema):
+            class Meta:
+                unknown = EXCLUDE
+
+            name = fields.String(required=True)
+            batches = fields.Float(
+                load_default=1.0, validate=validate.Range(min=0.01, max=100)
+            )
+            item_name = fields.String(allow_none=True, load_default=None)
+
         name = fields.String(required=True, validate=lambda a: a and not a.isspace())
         description = fields.String(load_default="")
         time = fields.Integer(allow_none=True)
@@ -30,6 +41,9 @@ class ImportSchema(Schema):
         source = fields.String(allow_none=True)
         photo = fields.String(allow_none=True)
         items = fields.List(fields.Nested(RecipeItem))
+        linked_recipes = fields.List(
+            fields.Nested(LinkedRecipe), validate=validate.Length(max=20)
+        )
         tags = fields.List(fields.String())
 
     class Expense(Schema):

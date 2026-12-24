@@ -15,6 +15,8 @@ import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/pages/recipe_cooking_page.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
+import 'package:kitchenowl/models/linked_recipe.dart';
+import 'package:kitchenowl/widgets/linked_recipes_section.dart';
 import 'package:kitchenowl/widgets/recipe_markdown_body.dart';
 import 'package:kitchenowl/widgets/recipe_photo_card.dart';
 import 'package:kitchenowl/widgets/recipe_source_chip.dart';
@@ -236,6 +238,8 @@ class _RecipePageState extends State<RecipePage> {
                       ),
                     ),
                   ),
+                // KitchenOwlPlus: recipes to make first
+                SliverLinkedRecipes(cubit: cubit),
                 if (state.recipe.items.where((e) => !e.optional).isNotEmpty)
                   SliverPadding(
                     padding: const EdgeInsets.all(16),
@@ -276,6 +280,8 @@ class _RecipePageState extends State<RecipePage> {
                     onLongPressed:
                         const Nullable<void Function(RecipeItem)>.empty(),
                   ),
+                // KitchenOwlPlus: ingredients of linked recipes
+                SliverLinkedIngredients(cubit: cubit),
                 // KitchenOwlPlus: prep notes ("garlic, 3 cloves: minced")
                 SliverRecipePrepList(items: state.dynamicRecipe.items),
               ]),
@@ -285,20 +291,21 @@ class _RecipePageState extends State<RecipePage> {
                   children: [
                     if (state.isOwningHousehold &&
                         state.household!.defaultShoppingList != null &&
-                        state.recipe.items.isNotEmpty)
+                        (state.recipe.items.isNotEmpty ||
+                            state.recipe.links.isNotEmpty))
                       Padding(
                         padding: const EdgeInsets.all(16),
                         child: Row(
                           children: [
                             Expanded(
                               child: LoadingElevatedButton(
-                                onPressed: state.selectedItems.isEmpty
+                                onPressed: state.itemsToAdd.isEmpty
                                     ? null
                                     : cubit.addItemsToList,
                                 child: Text(
                                   AppLocalizations.of(context)!
                                       .addNumberIngredients(
-                                    state.selectedItems.length,
+                                    state.itemsToAdd.length,
                                   ),
                                 ),
                               ),
@@ -307,7 +314,7 @@ class _RecipePageState extends State<RecipePage> {
                               Padding(
                                 padding: const EdgeInsets.only(left: 8),
                                 child: LoadingElevatedButton(
-                                  onPressed: state.selectedItems.isEmpty
+                                  onPressed: state.itemsToAdd.isEmpty
                                       ? null
                                       : () async {
                                           ShoppingList? list =
@@ -317,7 +324,7 @@ class _RecipePageState extends State<RecipePage> {
                                               title:
                                                   AppLocalizations.of(context)!
                                                       .addNumberIngredients(
-                                                          state.selectedItems
+                                                          state.itemsToAdd
                                                               .length),
                                               cancelText:
                                                   AppLocalizations.of(context)!

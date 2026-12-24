@@ -257,3 +257,42 @@ def test_scrape_kitchenowl_other_error_status_returns_none(monkeypatch):
         )
         is None
     )
+
+
+@pytest.fixture
+def app_context():
+    from app import app
+
+    with app.app_context():
+        yield
+
+
+def _scrape_events(monkeypatch, error):
+    manager = _FakeManager(default_error=error)
+    monkeypatch.setattr(recipe_scraping, "request_manager", manager)
+    gen = recipe_scraping.scrapeStream("https://example.com/soup", household=None)
+    events = []
+    while True:
+        try:
+            events.append(next(gen)["status"])
+        except StopIteration as e:
+            assert e.value is None
+            return events
+
+
+@pytest.mark.parametrize(
+    "error", [requests.ConnectTimeout(), requests.ConnectionError("no route")]
+)
+def test_unreachable_site_is_reported(app_context, monkeypatch, error):
+    """KitchenOwlPlus: e.g. an IPv4-only site from the IPv6-only server."""
+    assert _scrape_events(monkeypatch, error) == [
+        "fetching_website",
+        "site_unreachable",
+    ]
+
+
+def test_blocked_internal_address_is_not_reported_as_unreachable(
+    app_context, monkeypatch
+):
+    events = _scrape_events(monkeypatch, BlockedIPError("127.0.0.1"))
+    assert events == ["fetching_website"]

@@ -5,8 +5,11 @@ import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 // KitchenOwlPlus: "½" servings in plan headers
 import 'package:kitchenowl/widgets/meal_plan/meal_plan_dialogs.dart' show formatServings;
+import 'package:kitchenowl/models/linked_recipe.dart';
 import 'package:kitchenowl/models/planner.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
+import 'package:kitchenowl/widgets/linked_recipes_section.dart'
+    show batchesLabel;
 
 class ItemSelectionPage extends StatefulWidget {
   final List<RecipePlan> plans;
@@ -67,15 +70,21 @@ class _ItemSelectionPageState extends State<ItemSelectionPage> {
         body: CustomScrollView(
           slivers: [
             for (final plan in state.filteredPlans) ...[
-              if (plan.recipe.items.isNotEmpty)
+              if (plan.recipe.items.isNotEmpty ||
+                  plan.recipe.links.isNotEmpty)
                 SliverToBoxAdapter(
                   child: CheckboxListTile(
                     title: Text(
                       '${plan.recipe.name}${plan.displayServings != null ? " (${formatServings(plan.displayServings!)} ${AppLocalizations.of(context)!.yields})" : ""}:',
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                    value: state.selectedItems[plan]!
-                        .containsAll(plan.recipeWithYields.mandatoryItems),
+                    // KitchenOwlPlus: "½ batch · for TVP meatsauce"
+                    subtitle: plan is LinkedRecipePlan
+                        ? Text(
+                            '${batchesLabel(AppLocalizations.of(context)!, plan.batches)} · ${AppLocalizations.of(context)!.linkedRecipeFor(plan.parentName)}',
+                          )
+                        : null,
+                    value: state.isPlanSelected(plan),
                     onChanged: (newValue) {
                       if (!(newValue ?? false)) {
                         cubit.remove(plan);

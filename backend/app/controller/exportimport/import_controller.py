@@ -7,6 +7,7 @@ from app.service.importServices import (
     importExpense,
     importShoppinglist,
 )
+from app.service.recipe_links import import_links
 from app.service.recalculate_balances import recalculateBalances
 from .schemas import ImportSchema
 from app.helpers import validate_args, authorize_household
@@ -33,12 +34,15 @@ def importData(args, household_id):
             importItem(household, item)
 
     if "recipes" in args:
+        imported = {}
         for recipe in args["recipes"]:
-            importRecipe(
+            imported[recipe["name"]] = importRecipe(
                 household_id,
                 recipe,
                 args["recipe_overwrite"] if "recipe_overwrite" in args else False,
             )
+        # KitchenOwlPlus: once every recipe exists, link them by name
+        import_links(household_id, args["recipes"], imported)
 
     if "expenses" in args:
         for expense in args["expenses"]:

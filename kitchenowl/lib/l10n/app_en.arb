@@ -1019,9 +1019,9 @@
   "mealPlanUnscheduled": "Not scheduled",
   "mealPlanUnscheduledHint": "Plans without a day. Drag them onto a day, or use Move to…",
   "mealPlanAddRecipe": "Recipe",
-  "mealPlanAddNote": "Note",
-  "mealPlanEditNote": "Edit note",
-  "mealPlanNoteHint": "e.g. Bagel, Leftovers, Eat out",
+  "mealPlanAddNote": "Note or quick item",
+  "mealPlanEditNote": "Edit entry",
+  "mealPlanNoteHint": "e.g. Bagels, Leftovers, Eat out",
   "mealPlanMoveTo": "Move to…",
   "mealPlanMove": "Move",
   "mealPlanNoDay": "No day",
@@ -1051,5 +1051,94 @@
   "photoPaste": "Paste",
   "photoPasteHint": "Paste a copied image (right-click a photo on a website → Copy image), or press Ctrl+V",
   "photoPasted": "Photo pasted. Save the recipe to keep it.",
-  "photoPasteNone": "No image on the clipboard. Right-click a photo → Copy image, then try again."
+  "photoPasteNone": "No image on the clipboard. Right-click a photo → Copy image, then try again.",
+  "linkedRecipes": "Linked recipes",
+  "linkedRecipesHint": "Recipes that become ingredients for this one: something to make first (e.g. a cashew cream for a pasta sauce) or the parts of a dish (a salad dressing, plus lettuce as an ingredient).",
+  "linkedRecipeAdd": "Link a recipe",
+  "linkedRecipesMakeFirst": "Ingredient recipe, check here first",
+  "linkedRecipeBatchesLabel": "Batches",
+  "linkedRecipeBatch": "{amount} batch",
+  "@linkedRecipeBatch": {
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "½"
+      }
+    }
+  },
+  "linkedRecipeBatches": "{amount} batches",
+  "@linkedRecipeBatches": {
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "1½"
+      }
+    }
+  },
+  "linkedRecipeMakes": "makes the {item}",
+  "@linkedRecipeMakes": {
+    "placeholders": {
+      "item": {
+        "type": "String",
+        "example": "rehydrated TVP"
+      }
+    }
+  },
+  "linkedRecipeFor": "for {recipe}",
+  "@linkedRecipeFor": {
+    "placeholders": {
+      "recipe": {
+        "type": "String",
+        "example": "TVP meatsauce"
+      }
+    }
+  },
+  "linkedRecipeReplaces": "Makes this ingredient",
+  "linkedRecipeReplacesHint": "You'll shop for the linked recipe's ingredients instead of this one.",
+  "linkedRecipeNoItem": "None (an extra part)",
+  "recipeSiteUnreachable": "Your KitchenOwl server couldn't reach this website",
+  "recipeSiteUnreachableHint": "Some sites can't be reached from the server even though they open fine in your browser. Open the recipe there and use the bookmarklet, or copy the recipe and paste it here.",
+  "linkedRecipeSuggest": "Link {recipe}?",
+  "@linkedRecipeSuggest": {
+    "placeholders": {
+      "recipe": {
+        "type": "String",
+        "example": "Cashew Caesar Dressing"
+      }
+    }
+  },
+  "linkedRecipeIngredientsOf": "Ingredients for {recipe}",
+  "@linkedRecipeIngredientsOf": {
+    "placeholders": {
+      "recipe": {
+        "type": "String",
+        "example": "Cashew Caesar Dressing"
+      }
+    }
+  },
+  "linkedRecipeUnlink": "Unlink",
+  "mealPlanAddRecipeHint": "Plan one of your recipes.",
+  "mealPlanNewMeal": "New meal",
+  "mealPlanAddMealHint": "Combine recipes and single items, e.g. sloppy joes: a sauce recipe + buns. Saved so you can plan it again.",
+  "mealPlanAddNoteHint": "Just a title, like \"Bagels\" or \"Eat out\", with items to buy if you like. Not connected to a recipe.",
+  "mealPlanNewMealExplanation": "Saved with your recipes (tagged \"Meal\"), so you can plan it again or change it later.",
+  "mealPlanNewMealHint": "e.g. Sloppy joes",
+  "mealPlanMealAddRecipe": "Add recipe",
+  "mealPlanMealItems": "Other items (buns, pasta, ...)",
+  "mealPlanItemAmount": "Amount",
+  "mealPlanNoteItemsHint": "To buy these, use \"Add to shopping list\" in the entry's menu, or the cart button at the top of the planner for the whole plan.",
+  "mealPlanShop": "Add to shopping list",
+  "mealPlanSaveFailed": "Couldn't save the meal. Are you online?",
+  "shoppingListClear": "Clear list",
+  "shoppingListClearConfirm": "{count, plural, =1{Remove the last item} other{Remove all {count} items}} from {list}?",
+  "@shoppingListClearConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "list": {
+        "type": "String"
+      }
+    }
+  }
 }

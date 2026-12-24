@@ -6,6 +6,7 @@ import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
+import 'package:kitchenowl/models/linked_recipe.dart';
 import 'package:kitchenowl/models/planner.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
@@ -40,6 +41,27 @@ class RecipeCubit extends Cubit<RecipeState> {
       selectedItems.add(item.name);
     }
     emit(state.copyWith(selectedItems: selectedItems));
+  }
+
+  /// KitchenOwlPlus: tick or untick one ingredient of a linked recipe.
+  void linkedItemSelected(LinkedRecipePlan section, RecipeItem item) {
+    final names = Set.of(state.linkedSelection[section.key] ?? const <String>{});
+    if (!names.remove(item.name)) names.add(item.name);
+    emit(state.copyWith(
+        linkedSelection: {...state.linkedSelection, section.key: names}));
+  }
+
+  /// KitchenOwlPlus: tick or untick a linked recipe and those inside it.
+  void linkedSectionToggled(LinkedRecipePlan section) {
+    final select = !state.isSectionSelected(section);
+    emit(state.copyWith(linkedSelection: {
+      ...state.linkedSelection,
+      for (final s in state.linkedSections)
+        if (s == section || section.isAbove(s))
+          s.key: select
+              ? s.recipe.ownItemsToBuy.map((i) => i.name).toSet()
+              : const <String>{},
+    }));
   }
 
   void setSelectedYields(int selectedYields) {
@@ -112,11 +134,12 @@ class RecipeCubit extends Cubit<RecipeState> {
           .runTransaction(TransactionShoppingListAddRecipeItems(
         household: state.household!,
         shoppinglist: shoppingList,
-        items: state.dynamicRecipe.items
-            .where((item) => state.selectedItems.contains(item.name))
-            .toList(),
+        items: state.itemsToAdd,
       ));
-      emit(state.copyWith(selectedItems: {}));
+      emit(state.copyWith(
+        selectedItems: {},
+        linkedSelection: {},
+      ));
     }
   }
 
@@ -150,6 +173,8 @@ class RecipeCubit extends Cubit<RecipeState> {
         state.recipe.copyWith(
           source: "kitchenowl:///recipe/${state.recipe.id}",
           visibility: RecipeVisibility.private,
+          // KitchenOwlPlus: they belong to the other household
+          linkedRecipes: const [],
         ),
       );
       if (res != null) setUpdateState(UpdateEnum.updated);
@@ -161,6 +186,10 @@ class RecipeCubit extends Cubit<RecipeState> {
 
 final class RecipeState extends Equatable {
   final Set<String> selectedItems;
+
+  /// KitchenOwlPlus: ticked ingredient names per linked recipe
+  /// ([LinkedRecipePlan.key]).
+  final Map<String, Set<String>> linkedSelection;
   final Recipe recipe;
   final Recipe dynamicRecipe;
   final int? selectedYields;
@@ -175,6 +204,7 @@ final class RecipeState extends Equatable {
   RecipeState.custom({
     required this.recipe,
     required this.selectedItems,
+    this.linkedSelection = const {},
     this.selectedYields = 0,
     this.halfServing = false,
     this.updateState = UpdateEnum.unchanged,
@@ -195,12 +225,45 @@ final class RecipeState extends Equatable {
         halfServing = false,
         dynamicRecipe =
             recipe.withScale(scaleFactorFor(recipe, selectedYields, false)),
-        selectedItems =
-            recipe.items.where((e) => !e.optional).map((e) => e.name).toSet();
+        // KitchenOwlPlus: ingredients made by a linked recipe aren't bought
+        selectedItems = recipe.ownItemsToBuy.map((e) => e.name).toSet(),
+        linkedSelection = {
+          for (final s in _sectionsOf(recipe))
+            s.key: s.optional
+                ? const <String>{}
+                : s.recipe.ownItemsToBuy.map((i) => i.name).toSet(),
+        };
+
+  static List<LinkedRecipePlan> _sectionsOf(Recipe recipe) =>
+      RecipePlan(recipe: recipe)
+          .withLinkedPlans()
+          .whereType<LinkedRecipePlan>()
+          .toList();
+
+  /// KitchenOwlPlus: every recipe inside this one, with scaled amounts.
+  List<LinkedRecipePlan> get linkedSections => _sectionsOf(dynamicRecipe);
+
+  /// KitchenOwlPlus: whether everything to buy for [section] is ticked.
+  bool isSectionSelected(LinkedRecipePlan section) {
+    final own = section.recipe.ownItemsToBuy;
+    final names = linkedSelection[section.key] ?? const <String>{};
+    if (own.isNotEmpty) return own.every((i) => names.contains(i.name));
+    return linkedSections.any((s) =>
+        section.isAbove(s) && (linkedSelection[s.key]?.isNotEmpty ?? false));
+  }
+
+  /// KitchenOwlPlus: the ticked ingredients, linked recipes included.
+  List<RecipeItem> get itemsToAdd => [
+        ...dynamicRecipe.items.where((i) => selectedItems.contains(i.name)),
+        for (final s in linkedSections)
+          ...s.recipe.items.where(
+              (i) => linkedSelection[s.key]?.contains(i.name) ?? false),
+      ];
 
   RecipeState copyWith({
     Recipe? recipe,
     Set<String>? selectedItems,
+    Map<String, Set<String>>? linkedSelection,
     int? selectedYields,
     bool? halfServing,
     UpdateEnum? updateState,
@@ -211,6 +274,7 @@ final class RecipeState extends Equatable {
       RecipeState.custom(
         recipe: recipe ?? this.recipe,
         selectedItems: selectedItems ?? this.selectedItems,
+        linkedSelection: linkedSelection ?? this.linkedSelection,
         selectedYields: selectedYields ?? this.selectedYields,
         halfServing: halfServing ?? this.halfServing,
         shoppingLists: shoppingLists ?? this.shoppingLists,
@@ -223,6 +287,7 @@ final class RecipeState extends Equatable {
   List<Object?> get props => [
         recipe,
         selectedItems,
+        linkedSelection,
         selectedYields,
         halfServing,
         dynamicRecipe,

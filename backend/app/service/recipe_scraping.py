@@ -131,6 +131,12 @@ def scrapeStream(
     try:
         # KitchenOwlPlus: bounded size/time (small VM)
         res = fetch_bounded(request_manager, url, MAX_PAGE_BYTES)
+    except (requests.ConnectionError, requests.Timeout) as e:
+        # KitchenOwlPlus: the site never answered. On an IPv6-only server that is every
+        # IPv4-only site. (The SSRF filter raises a different error and stays "unsupported".)
+        current_app.logger.warning("Could not reach %s: %s", url, type(e).__name__)
+        yield {"status": "site_unreachable"}
+        return None
     except Exception:
         current_app.logger.exception("Failed to fetch recipe from %s", url)
         return None

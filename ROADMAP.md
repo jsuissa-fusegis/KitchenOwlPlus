@@ -45,15 +45,25 @@ reached only through a Cloudflare Tunnel. Nothing billable on GCP without an exp
 - [x] `deploy/docker-compose.prod.yml` + cloudflared (Cloudflare Tunnel); host networking so containers use the VM's IPv6
 - [x] VM bootstrap script + runbook in `deploy/gcp/` (Docker, ufw, app folder)
 - [x] First deploy on the VM (2026-12-23): live at https://kitchenowlplus.digitalsandbar.com, ~160 MB RAM
-- [ ] Clearer import error for sites without IPv6 → point to bookmarklet / Paste recipe
-- [ ] Backup of `/data` (SQLite + uploads) to a Cloud Storage bucket (us-central1, under 5 GB) with expiring old copies; test a restore
+- [x] Clearer import error when the server can't reach a site (e.g. no IPv6) → points to bookmarklet / Paste recipe
+- [x] Nightly backup of `/data` (SQLite + uploads) to a private Cloud Storage bucket (us-central1, under 5 GB), kept 14 days; restore tested (2026-12-23)
 - [x] Create admin, then `DISABLE_ONBOARDING=true`
+
+### v0.6 - Linked recipes  (status: built, not deployed)
+- [x] Link recipes: "make first" (Basic TVP → TVP meatsauce) and meals built from parts (Sloppy Joe)
+- [x] Shopping takes the linked recipe's ingredients; untick a part you have left over
+- [x] Planner entries and recipe pages show what to make first
+- [x] Pick single ingredients of linked recipes on the recipe page
+- [x] Link an ingredient line to a recipe while importing (with a suggestion)
+- [x] Planner: build a meal from the day's +; shop for a single entry
+- [x] Chef's knife bullets in the Prep list
 
 ### v0.4 - Plan & shop  (status: done; rest in backlog)
 - [x] Review what upstream already does (adding recipes to the list, meal planner) before building
 - [x] Pick several recipes → one merged shopping list: plan them, then the planner's cart button
       (recipes + note items). Same-unit amounts add up ("1" + "2" = "3", "1 medium" + "2 medium");
       metric converts (500 g + 1 kg = 1500 g)
+- [x] Clear all remaining items from a shopping list
 - Moved to backlog: US units, "can make"
 
 ### v0.5 - Everyday polish  (status: done, testing locally)
@@ -84,6 +94,10 @@ Planner (Mealie-style):
 - [x] Google Calendar sync: "not cooking" events (eat out, leftovers, ...) become dinner notes
 
 ## Backlog / ideas
+- Linked recipes: swap or add a part for one planned day (pasta instead of buns this week)
+- Linked recipes: "plan the prep separately" on an earlier day
+- Merging two items drops them from planner notes (`Item.merge` doesn't know the fork's note items)
+- "Algorithmic" sorting ignores the order items were ticked off: `cluster_shoppings.py` removes duplicates with `list(set(...))`, which drops the order (upstream bug; `list(dict.fromkeys(...))` keeps it)
 - Tap a highlighted time to start a timer (cooking mode)
 - Keep a failed photo's URL and offer "Retry photo" in the recipe editor
 - "Can make / almost can make": rank recipes by missing ingredients (start by typing what's on
@@ -92,7 +106,6 @@ Planner (Mealie-style):
 - OneNote: bulk import (export → many recipes at once)
 - Upstream PR: two web tabs signing each other out (shared access token + Web Locks fix)
 - `pillow` 13.0.0 has CVE-2026-137940 (no fixed release yet; upstream dependency) - upgrade when a fix ships
-- Planner: direct URL load of /planner can hide the add-to-shopping-list button until the household reloads (upstream behaviour)
 - Planner: same recipe twice on one day isn't possible (upstream primary key); use a note ("Leftovers: ...")
 - Calendar sync: also mark "cook" days / show the calendar's other events
 - Drop the unused `reorderables` dependency (left in pubspec to keep the lockfile in sync with upstream); report the Flutter 3.50 breakage upstream

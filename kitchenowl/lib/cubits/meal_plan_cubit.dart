@@ -69,6 +69,14 @@ class MealPlanCubit extends Cubit<MealPlanState> {
     await planner.refresh();
   }
 
+  /// Save a new meal (a recipe made of recipes and items) and plan it.
+  Future<bool> addMeal(Recipe meal, DateTime? day, MealSlot? slot) async {
+    final saved = await _api.addRecipe(household, meal);
+    if (saved == null) return false;
+    await addRecipe(saved, day, slot);
+    return true;
+  }
+
   Future<void> removeRecipe(RecipePlan plan) =>
       planner.remove(plan.recipe, plan.cookingDate);
 

@@ -115,7 +115,7 @@ class Item(Model, DbModelAuthorizeMixin):
         if other.household_id != self.household_id:
             return
 
-        from app.models import RecipeItems
+        from app.models import RecipeItems, RecipeLink
         from app.models import History
         from app.models import ShoppinglistItems
 
@@ -155,6 +155,9 @@ class Item(Model, DbModelAuthorizeMixin):
                 )
                 db.session.delete(si)
                 db.session.add(existingSi)
+
+        # KitchenOwlPlus
+        RecipeLink.replace_item(other.id, self.id)
 
         for history in History.query.filter(History.item_id == other.id).all():
             history.item_id = self.id

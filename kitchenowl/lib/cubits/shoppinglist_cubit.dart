@@ -307,6 +307,33 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     }
   }
 
+  /// KitchenOwlPlus: takes everything in [shoppinglist] off that list. Only the
+  /// items it holds now: anything someone adds in the meantime stays.
+  Future<void> clear(ShoppingList shoppinglist) async {
+    final items = List.of(shoppinglist.items);
+    final current = state.shoppinglists[shoppinglist.id];
+    if (items.isEmpty || current == null) return;
+
+    final names = items.map((e) => e.name).toSet();
+    emit(state.copyWith(
+      shoppinglists: _replaceAndUpdateShoppingLists(
+        state.shoppinglists,
+        current.withItemsRemoved(items),
+      ),
+      selectedListItems: state.selectedListItems
+          .where((e) => !names.contains(e.name))
+          .toList(),
+    ));
+    if (!await TransactionHandler.getInstance()
+        .runTransaction(TransactionShoppingListRemoveItems(
+      household: household,
+      shoppinglist: shoppinglist,
+      items: items,
+    ))) {
+      await refresh();
+    }
+  }
+
   void incrementSorting() {
     setSorting(ShoppinglistSorting
         .values[(state.sorting.index + 1) % ShoppinglistSorting.values.length]);

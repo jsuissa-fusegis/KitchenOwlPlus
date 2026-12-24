@@ -15,6 +15,7 @@ import 'package:kitchenowl/models/update_value.dart';
 import 'package:kitchenowl/pages/item_page.dart';
 import 'package:kitchenowl/pages/item_search_page.dart';
 import 'package:kitchenowl/kitchenowl.dart';
+import 'package:kitchenowl/widgets/linked_recipes_editor.dart';
 import 'package:kitchenowl/widgets/recipe_tag_suggestions_row.dart';
 import 'package:kitchenowl/widgets/paste_image_target.dart';
 import 'package:kitchenowl/widgets/recipe_time_settings.dart';
@@ -673,6 +674,10 @@ class _AddUpdateRecipePageState extends State<AddUpdateRecipePage> {
                             onLongPressed: Nullable(
                                 (RecipeItem item) => _editItem(context, item)),
                           ),
+                        ),
+                        // KitchenOwlPlus: recipes this one contains
+                        SliverToBoxAdapter(
+                          child: LinkedRecipesEditor(cubit: cubit),
                         ),
                         if (isUpdate)
                           SliverPadding(
