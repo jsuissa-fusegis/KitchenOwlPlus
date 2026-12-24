@@ -18,12 +18,16 @@ class StringItemMatch extends StatelessWidget {
   final void Function(RecipeItem?) itemSelected;
   final bool optional;
 
+  /// KitchenOwlPlus: extra control under the ingredient.
+  final Widget? footer;
+
   StringItemMatch({
     super.key,
     required this.household,
     required this.itemSelected,
     required this.string,
     this.item,
+    this.footer,
   }) : optional = item?.optional ?? false;
 
   @override
@@ -97,6 +101,7 @@ class StringItemMatch extends StatelessWidget {
               ],
             ),
           if (item == null) const SizedBox(height: 40),
+          if (footer != null) footer!,
         ],
       ),
     );

@@ -6,9 +6,9 @@ Base: upstream `v0.9.1`.
 
 ## [Unreleased]
 ### Upgrading (from upstream v0.9.1 or an earlier fork build)
-- Two database migrations run on start, both additive (existing data is unchanged):
-  `a1b2c3d4e5f6` (ingredient original text / prep) and `b2c3d4e5f6a7` (meal slots, servings,
-  planner notes, calendar feed). After an upstream sync that adds migrations, add an Alembic
+- Three database migrations run on start, all additive (existing data is unchanged):
+  `a1b2c3d4e5f6` (ingredient original text / prep), `b2c3d4e5f6a7` (meal slots, servings,
+  planner notes, calendar feed) and `c3d4e5f6a7b8` (linked recipes). After an upstream sync that adds migrations, add an Alembic
   merge revision (`flask db merge heads`).
 - New Python dependencies: `icalendar`, `recurring-ical-events` (pip-audit clean).
 - Optional setting: `SHOPPING_TRIP_GAP_MINUTES` (see `deploy/.env.example`).
@@ -16,7 +16,7 @@ Base: upstream `v0.9.1`.
 - Reload every open KitchenOwl tab after updating (Ctrl+Shift+R); sign in again if the old
   multi-tab bug already signed you out.
 - The official mobile apps keep working (all API changes are additive) but don't show fork
-  features (planner notes and slots, prep, highlights, ...); use the web app on phones.
+  features (linked recipes, planner notes and slots, prep, highlights, ...); use the web app on phones.
 
 ### Added
 #### Recipe import
@@ -32,6 +32,9 @@ Base: upstream `v0.9.1`.
 - **Bookmarklet** (`/bookmarklet.html`): sends the current page's recipe data (or selected/visible
   text) from your own browser to the import screen. Data travels in the URL fragment, so it isn't
   sent to the server as part of the URL or logged.
+- URL import sends a `site_unreachable` status event when the server gets no answer from a site
+  (on the IPv6-only VM: every IPv4-only site). The web app then points to the bookmarklet and
+  **Paste recipe** instead of saying "not supported". Older clients ignore the event.
 - URL import sends a `blocked_by_site` status event when a site answers with a bot check /
   CAPTCHA (older clients ignore it). Challenge pages are no longer sent to the LLM fallback.
 - Recipe **notes** ("*Cashew Cream: ...", "Makes 12 cups.") are imported from URL, HTML and
@@ -41,6 +44,20 @@ Base: upstream `v0.9.1`.
 - Health endpoint reports `llm_available` when an LLM is configured.
 
 #### Recipes
+- **Linked recipes**: a recipe can contain other recipes (recipe editor → Linked recipes), with a
+  number of batches (½, 1, 1½, ...) and optionally the ingredient it makes. Covers "make this first"
+  recipes (Basic TVP makes the "rehydrated TVP" in TVP meatsauce) and meals built from parts
+  (Sloppy Joe = TVP meatsauce + buns).
+  - Recipe page: an **Ingredient recipe, check here first** list; tap to open. Below the recipe's own
+    ingredients, each linked recipe's ingredients are listed and can be ticked one by one (or all at
+    once) for the shopping list. They replace the ingredient the linked recipe makes.
+  - Import: each ingredient line on the review screen can be linked to one of your recipes
+    ("2 cups cashew Caesar dressing" → the dressing). A recipe with a matching name is suggested.
+  - Planner: the entry names the recipes to make first. The add-to-shopping-list screen has a section per
+    contained recipe; untick one you have left over, and what goes into it is dropped too.
+  - Batches scale with the servings. Up to 5 levels deep; loops are refused.
+  - API (additive): `linked_recipes` on recipes (omitted by older clients = unchanged; never in
+    the public view of a recipe). Included in export/import. Migration `c3d4e5f6a7b8`.
 - Recipe page: **½** serving option (step down from 1). Planning a recipe at ½ saves it as 1
   serving; set ½ on the plan itself in the planner (entry menu → Yields).
 - Recipe ingredients keep their **original line** ("3 cloves garlic, minced") and a **prep note**
@@ -69,6 +86,10 @@ Base: upstream `v0.9.1`.
   days on narrow ones) with a "Not scheduled" tray. Each day has a **+** to add a recipe or a
   **note** ("Bagel", "Leftovers") with optional shopping items; note items show up in the
   planner's "add to shopping list" screen next to recipe ingredients.
+- **New meal** (day **+** → New meal): combine recipes and single items (a sauce + buns) without
+  leaving the planner. Saved as a recipe tagged "Meal", so it can be planned again or edited.
+- **Add to shopping list** in every planner entry's menu, for just that entry. The cart button at
+  the top still covers the whole plan. Note items have an amount field.
 - **Meal slots**, optional per entry: Breakfast, Lunch, Dinner, Snack, or Any time (default).
 - Move plans by **drag and drop** (long press on phones) onto any day/meal, or with
   **Move to…** in the entry's menu. Planned recipes can be set to **½** (or any) servings.
@@ -82,12 +103,17 @@ Base: upstream `v0.9.1`.
   `b2c3d4e5f6a7`. New dependencies: `icalendar`, `recurring-ical-events` (pip-audit clean).
 
 #### Shopping list & household
+- **Clear list** button next to the shopping list's sorting: takes all remaining items off the
+  selected list, after a confirmation. Cleared items show under recent items.
 - Household settings → Categories: pick an **emoji icon** when adding or renaming a category
   (stored as a prefix of the name, like the default categories).
 - `SHOPPING_TRIP_GAP_MINUTES` (default 10, 1-240): the longest pause between two ticked-off items
   that still counts as one shopping trip for "Algorithmic" sorting.
 
 #### Setup & development
+- Nightly backup of the production data to a private Cloud Storage bucket, kept 14 days
+  (`deploy/gcp/backup.py`, `setup-backup.sh`, systemd timer). Refuses to upload when the bucket
+  would near the 5 GB free limit. Restore steps are in the runbook.
 - Fork docs: CLAUDE.md, ROADMAP.md, this changelog, and a fork notice in README.md.
 - `deploy/docker-compose.dev.yml` and `deploy/.env.example` to build and run the fork locally.
 - `deploy/docker-compose.test.yml`: backend tests and lint in a container (no host build deps needed).
@@ -102,6 +128,7 @@ Base: upstream `v0.9.1`.
   `JWT_SECRET_KEY` on the VM) and a runbook in `deploy/gcp/README.md`.
 
 ### Changed
+- Recipe page: the Prep list uses a chef's knife instead of scissors as its bullet.
 - Meal planner: the list of planned recipes is replaced by the week calendar (recent and
   suggested recipes stay below it). The official mobile apps still see recipe plans (not notes).
 - Recipes without a servings count are treated as 1 serving, so they can be scaled.
@@ -111,6 +138,10 @@ Base: upstream `v0.9.1`.
   KitchenOwlers" (English).
 
 ### Fixed
+- Meal planner: a recipe picked with a day's **+** sometimes didn't show until the next change.
+  A refresh asked for while another was still running was dropped; it now runs right after.
+- Meal planner: the add-to-shopping-list button was missing when only notes had items, or when
+  /planner was opened directly.
 - **AVIF photos** are stored as JPEG instead of being dropped on import or refused on upload
   (more and more recipe sites serve AVIF).
 - Web app: having KitchenOwl open in two tabs (e.g. after a bookmarklet import) kept signing you
@@ -188,3 +219,8 @@ Key decisions and why (moved here from ROADMAP.md on 2026-12-23). Format: date -
 - 2026-12-23 - Bookmarklet reuses one named "kitchenowl" tab - fewer tabs, fewer parallel refreshes.
 - 2026-12-23 - Temperatures/times highlighted at display time with Markdown inline syntaxes, not stored markup - works for every existing recipe and import; no data change.
 - 2026-12-23 - AVIF converted to JPEG on the server rather than adding AVIF to allowed types - the official apps and older browsers can't show AVIF.
+- 2026-12-23 - Meals are recipes that contain recipes, not tags or a separate "meal" type - tags can't hold amounts or shop; as recipes they work in the planner, search and the official apps.
+- 2026-12-23 - "New meal" in the planner saves a normal recipe with links - one way to store meals, two ways to make them; no second data model.
+- 2026-12-23 - Linked ingredients are listed (ticked) on the recipe page instead of one checkbox per linked recipe - you can skip the single thing you already have.
+- 2026-12-23 - Linked amounts are batches, not converted cups/grams - predictable, and US unit conversion doesn't exist yet.
+- 2026-12-23 - Backups go to Cloud Storage with the VM's own identity (create + read only) - no key file on the VM, and a compromised VM can't delete backups. The bucket's lifecycle rule does the deleting.

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kitchenowl/helpers/refresh_gate.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/planner.dart';
@@ -11,7 +12,9 @@ import 'package:kitchenowl/services/transactions/shoppinglist.dart';
 
 class PlannerCubit extends Cubit<PlannerCubitState> {
   final Household household;
-  bool _refreshLock = false;
+  // KitchenOwlPlus: was a lock that dropped refreshes requested while one was
+  // running, so a recipe planned at that moment didn't show up
+  final RefreshGate _refreshGate = RefreshGate();
 
   PlannerCubit(this.household) : super(const LoadingPlannerCubitState()) {
     refresh();
@@ -36,9 +39,9 @@ class PlannerCubit extends Cubit<PlannerCubitState> {
     await refresh();
   }
 
-  Future<void> refresh() async {
-    if (_refreshLock) return;
-    _refreshLock = true;
+  Future<void> refresh() => _refreshGate.run(_refresh);
+
+  Future<void> _refresh() async {
     final planned = TransactionHandler.getInstance()
         .runTransaction(TransactionPlannerGetPlannedRecipes(
       household: household,
@@ -52,12 +55,12 @@ class PlannerCubit extends Cubit<PlannerCubitState> {
       household: household,
     ));
 
-    emit(LoadedPlannerCubitState(
+    final loaded = LoadedPlannerCubitState(
       await planned,
       await recent,
       await suggested,
-    ));
-    _refreshLock = false;
+    );
+    if (!isClosed) emit(loaded);
   }
 
   Future<void> refreshSuggestions() async {

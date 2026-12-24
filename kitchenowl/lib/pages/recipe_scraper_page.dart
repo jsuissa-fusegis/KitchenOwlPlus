@@ -9,6 +9,10 @@ import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/helpers/url_launcher.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
+import 'package:kitchenowl/widgets/import_link_button.dart';
+import 'package:kitchenowl/services/transactions/recipe.dart';
+import 'package:kitchenowl/services/transaction_handler.dart';
+import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/recipe_import_content.dart';
 import 'package:kitchenowl/models/recipe_scrape.dart';
 import 'package:kitchenowl/pages/recipe_add_update_page.dart';
@@ -37,6 +41,9 @@ class RecipeScraperPage extends StatefulWidget {
 class _RecipeScraperPageState extends State<RecipeScraperPage> {
   late RecipeScraperCubit cubit;
 
+  /// KitchenOwlPlus: household recipes, to suggest links for ingredients.
+  List<Recipe> recipes = const [];
+
   @override
   void initState() {
     super.initState();
@@ -45,6 +52,11 @@ class _RecipeScraperPageState extends State<RecipeScraperPage> {
       widget.url,
       content: widget.content,
     );
+    TransactionHandler.getInstance()
+        .runTransaction(TransactionRecipeGetRecipes(household: widget.household))
+        .then((r) {
+      if (mounted) setState(() => recipes = r);
+    });
   }
 
   @override
@@ -145,7 +157,17 @@ class _RecipeScraperPageState extends State<RecipeScraperPage> {
                   ),
                 );
               } else if (state is RecipeScraperBlockedState) {
-                body = _BlockedBySite(
+                body = _ImportElsewhere(
+                  icon: Icons.shield_outlined,
+                  title: AppLocalizations.of(context)!.recipeBlockedBySite,
+                  hint: AppLocalizations.of(context)!.recipeBlockedBySiteHint,
+                  onPaste: () => _pasteInstead(context),
+                );
+              } else if (state is RecipeScraperUnreachableState) {
+                body = _ImportElsewhere(
+                  icon: Icons.cloud_off_rounded,
+                  title: AppLocalizations.of(context)!.recipeSiteUnreachable,
+                  hint: AppLocalizations.of(context)!.recipeSiteUnreachableHint,
                   onPaste: () => _pasteInstead(context),
                 );
               } else if (state is RecipeScraperForbiddenState) {
@@ -209,6 +231,7 @@ class _RecipeScraperPageState extends State<RecipeScraperPage> {
                           RecipeScrapeStatus.parsingText =>
                             AppLocalizations.of(context)!.recipeParsingText,
                           RecipeScrapeStatus.blockedBySite ||
+                          RecipeScrapeStatus.siteUnreachable ||
                           RecipeScrapeStatus.aiUnavailable =>
                             AppLocalizations.of(context)!.analysingWebsite,
                           null => AppLocalizations.of(context)!.fetchingWebsite,
@@ -273,6 +296,22 @@ class _RecipeScraperPageState extends State<RecipeScraperPage> {
                                   household: widget.household,
                                   string: entry.key,
                                   item: entry.value,
+                                  footer: ImportLinkButton(
+                                    household: widget.household,
+                                    line: entry.key,
+                                    link: entry.value == null
+                                        ? null
+                                        : state.links[entry.key],
+                                    recipes: recipes,
+                                    usedIds: {
+                                      for (final l in state.links.entries)
+                                        if (l.key != entry.key &&
+                                            state.items[l.key] != null)
+                                          l.value.recipe.id,
+                                    },
+                                    onChanged: (link) =>
+                                        cubit.setLink(entry.key, link),
+                                  ),
                                   itemSelected: (item) {
                                     cubit.updateItem(entry.key, item);
                                   },
@@ -353,11 +392,20 @@ class _RecipeScraperPageState extends State<RecipeScraperPage> {
   }
 }
 
-/// KitchenOwlPlus: shown when the website refused the server's request (bot check).
-class _BlockedBySite extends StatelessWidget {
+/// KitchenOwlPlus: shown when the server can't get the page (bot check, no
+/// connection) but the user's browser probably can.
+class _ImportElsewhere extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String hint;
   final VoidCallback onPaste;
 
-  const _BlockedBySite({required this.onPaste});
+  const _ImportElsewhere({
+    required this.icon,
+    required this.title,
+    required this.hint,
+    required this.onPaste,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -371,19 +419,19 @@ class _BlockedBySite extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.shield_outlined,
+                icon,
                 size: 64,
                 color: Theme.of(context).colorScheme.primary,
               ),
               const SizedBox(height: 16),
               Text(
-                l10n.recipeBlockedBySite,
+                title,
                 style: Theme.of(context).textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
-                l10n.recipeBlockedBySiteHint,
+                hint,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),

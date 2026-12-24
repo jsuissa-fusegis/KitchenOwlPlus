@@ -17,6 +17,7 @@ from app.helpers import validate_args, authorize_household
 from app.models import Recipe, Item, Tag
 from app.models.recipe import RecipeVisibility
 from app.service.file_has_access_or_download import file_has_access_or_download
+from app.service.recipe_links import check_links, set_links
 from app.service.recipe_scraping import scrape, scrapeStream
 from app.service.recipe_generation import LLM_RECIPE_GENERATION, generateRecipe
 from .schemas import (
@@ -83,6 +84,7 @@ def getRecipeById(id):
 @authorize_household()
 @validate_args(AddRecipe)
 def addRecipe(args, household_id):
+    check_links(args.get("linked_recipes"), household_id)
     recipe = Recipe()
     recipe.name = args["name"].strip()[:128]
     recipe.description = args["description"]
@@ -140,6 +142,7 @@ def addRecipe(args, household_id):
             con.tag = tag
             con.recipe = recipe
             con.save()
+    set_links(recipe, args.get("linked_recipes"))
     return jsonify(recipe.obj_to_full_dict())
 
 
@@ -151,6 +154,7 @@ def updateRecipe(args, id):  # noqa: C901
     if not recipe:
         raise NotFoundRequest()
     recipe.checkAuthorized()
+    check_links(args.get("linked_recipes"), recipe.household_id, recipe)
 
     if "name" in args:
         recipe.name = args["name"].strip()[:128]
@@ -217,6 +221,7 @@ def updateRecipe(args, id):  # noqa: C901
                 con.tag = tag
                 con.recipe = recipe
                 con.save()
+    set_links(recipe, args.get("linked_recipes"))
     return jsonify(recipe.obj_to_full_dict())
 
 

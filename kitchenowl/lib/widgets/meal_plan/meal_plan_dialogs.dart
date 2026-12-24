@@ -8,9 +8,9 @@ import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/meal_plan.dart';
 import 'package:kitchenowl/models/recipe.dart';
-import 'package:kitchenowl/pages/item_search_page.dart';
 import 'package:kitchenowl/services/transaction_handler.dart';
 import 'package:kitchenowl/services/transactions/recipe.dart';
+import 'package:kitchenowl/widgets/meal_plan/item_amounts_field.dart';
 
 String mealName(BuildContext context, MealSlot? meal) {
   final loc = AppLocalizations.of(context)!;
@@ -76,7 +76,7 @@ class MealChoiceChips extends StatelessWidget {
 }
 
 /// What to add to a day.
-enum AddKind { recipe, note }
+enum AddKind { recipe, meal, note }
 
 /// Bottom sheet: pick a meal and whether to add a recipe or a note.
 Future<(AddKind, MealSlot?)?> showAddToDaySheet(
@@ -86,12 +86,14 @@ Future<(AddKind, MealSlot?)?> showAddToDaySheet(
   return showKitchenOwlBottomSheet<(AddKind, MealSlot?)>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true, // as tall as needed: cut off on phones otherwise
+    useRootNavigator: true, // above the phone navigation bar
     builder: (context) {
       MealSlot? meal;
       final loc = AppLocalizations.of(context)!;
       return StatefulBuilder(
         builder: (context, setState) => SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -109,27 +111,35 @@ Future<(AddKind, MealSlot?)?> showAddToDaySheet(
                   onChanged: (m) => setState(() => meal = m),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        icon: const Icon(Icons.receipt_long_rounded),
-                        label: Text(loc.mealPlanAddRecipe),
-                        onPressed: () =>
-                            Navigator.of(context).pop((AddKind.recipe, meal)),
-                      ),
+                // What each choice is for, since "meal" vs "note" isn't obvious
+                for (final (kind, icon, title, hint) in [
+                  (
+                    AddKind.recipe,
+                    Icons.receipt_long_rounded,
+                    loc.mealPlanAddRecipe,
+                    loc.mealPlanAddRecipeHint,
+                  ),
+                  (
+                    AddKind.meal,
+                    Icons.restaurant_rounded,
+                    loc.mealPlanNewMeal,
+                    loc.mealPlanAddMealHint,
+                  ),
+                  (
+                    AddKind.note,
+                    Icons.sticky_note_2_rounded,
+                    loc.mealPlanAddNote,
+                    loc.mealPlanAddNoteHint,
+                  ),
+                ])
+                  Card(
+                    child: ListTile(
+                      leading: Icon(icon),
+                      title: Text(title),
+                      subtitle: Text(hint),
+                      onTap: () => Navigator.of(context).pop((kind, meal)),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.sticky_note_2_rounded),
-                        label: Text(loc.mealPlanAddNote),
-                        onPressed: () =>
-                            Navigator.of(context).pop((AddKind.note, meal)),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
               ],
             ),
           ),
@@ -269,16 +279,36 @@ Future<double?> showServingsDialog(BuildContext context, double current) {
 }
 
 /// Pick a household recipe (search by name or ingredients).
-Future<Recipe?> showRecipePicker(BuildContext context, Household household) {
+/// [where] limits the choices; [title] defaults to "add recipe to the plan".
+Future<Recipe?> showRecipePicker(
+  BuildContext context,
+  Household household, {
+  String? title,
+  bool Function(Recipe)? where,
+  String? initialQuery,
+}) {
   return showDialog<Recipe>(
     context: context,
-    builder: (context) => _RecipePickerDialog(household: household),
+    builder: (context) => _RecipePickerDialog(
+      household: household,
+      title: title,
+      where: where,
+      initialQuery: initialQuery,
+    ),
   );
 }
 
 class _RecipePickerDialog extends StatefulWidget {
   final Household household;
-  const _RecipePickerDialog({required this.household});
+  final String? title;
+  final bool Function(Recipe)? where;
+  final String? initialQuery;
+  const _RecipePickerDialog({
+    required this.household,
+    this.title,
+    this.where,
+    this.initialQuery,
+  });
 
   @override
   State<_RecipePickerDialog> createState() => _RecipePickerDialogState();
@@ -286,7 +316,7 @@ class _RecipePickerDialog extends StatefulWidget {
 
 class _RecipePickerDialogState extends State<_RecipePickerDialog> {
   List<Recipe>? recipes;
-  String query = '';
+  late String query = widget.initialQuery ?? '';
 
   @override
   void initState() {
@@ -294,7 +324,10 @@ class _RecipePickerDialogState extends State<_RecipePickerDialog> {
     TransactionHandler.getInstance()
         .runTransaction(TransactionRecipeGetRecipes(household: widget.household))
         .then((r) {
-      if (mounted) setState(() => recipes = r);
+      if (mounted) {
+        setState(() => recipes =
+            widget.where == null ? r : r.where(widget.where!).toList());
+      }
     });
   }
 
@@ -312,14 +345,15 @@ class _RecipePickerDialogState extends State<_RecipePickerDialog> {
           );
 
     return AlertDialog(
-      title: Text(loc.mealPlanAddRecipe),
+      title: Text(widget.title ?? loc.mealPlanAddRecipe),
       contentPadding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       content: SizedBox(
         width: 480,
         height: 480,
         child: Column(
           children: [
-            TextField(
+            TextFormField(
+              initialValue: query,
               autofocus: true,
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
@@ -385,38 +419,11 @@ class _NoteEditorDialogState extends State<_NoteEditorDialog> {
   late final TextEditingController title =
       TextEditingController(text: widget.note?.title ?? '');
   late List<ItemWithDescription> items = List.of(widget.note?.items ?? []);
-  final Map<String, TextEditingController> amounts = {};
-
-  TextEditingController _amount(ItemWithDescription item) => amounts.putIfAbsent(
-      item.name, () => TextEditingController(text: item.description));
 
   @override
   void dispose() {
     title.dispose();
-    for (final c in amounts.values) {
-      c.dispose();
-    }
     super.dispose();
-  }
-
-  Future<void> _pickItems() async {
-    final picked = await Navigator.of(context, rootNavigator: true)
-        .push<List<Item>>(MaterialPageRoute(
-      builder: (context) => ItemSearchPage(
-        household: widget.household,
-        title: AppLocalizations.of(context)!.itemsAdd,
-        selectedItems: items,
-      ),
-    ));
-    if (picked == null) return;
-    setState(() {
-      items = [
-        for (final i in picked)
-          i is ItemWithDescription
-              ? i
-              : ItemWithDescription.fromItem(item: i, description: ''),
-      ];
-    });
   }
 
   @override
@@ -449,38 +456,14 @@ class _NoteEditorDialogState extends State<_NoteEditorDialog> {
                 onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 16),
-              for (final item in items)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    children: [
-                      Expanded(flex: 3, child: Text(item.name)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 2,
-                        child: TextField(
-                          controller: _amount(item),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            hintText: loc.description,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close_rounded),
-                        tooltip: loc.remove,
-                        onPressed: () => setState(() => items.remove(item)),
-                      ),
-                    ],
-                  ),
-                ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  icon: const Icon(Icons.add_shopping_cart_rounded),
-                  label: Text(loc.itemsAdd),
-                  onPressed: _pickItems,
-                ),
+              ItemAmountsField(
+                household: widget.household,
+                initialItems: items,
+                onChanged: (v) => items = v,
+              ),
+              Text(
+                loc.mealPlanNoteItemsHint,
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
           ),
@@ -493,13 +476,7 @@ class _NoteEditorDialogState extends State<_NoteEditorDialog> {
         ),
         FilledButton(
           onPressed: valid
-              ? () => Navigator.of(context).pop((
-                    title.text.trim(),
-                    [
-                      for (final i in items)
-                        i.copyWith(description: _amount(i).text.trim()),
-                    ],
-                  ))
+              ? () => Navigator.of(context).pop((title.text.trim(), items))
               : null,
           child: Text(loc.save),
         ),

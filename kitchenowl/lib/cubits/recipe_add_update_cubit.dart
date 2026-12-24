@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:kitchenowl/helpers/named_bytearray.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
+import 'package:kitchenowl/models/linked_recipe.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/tag.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
@@ -30,6 +31,7 @@ class AddUpdateRecipeCubit extends ReplayCubit<AddUpdateRecipeState> {
           selectedTags: recipe.tags,
           tags: recipe.tags,
           visibility: recipe.visibility,
+          linkedRecipes: recipe.linkedRecipes,
           hasChanges: hasChanges ?? false,
         )) {
     getTags();
@@ -67,6 +69,7 @@ class AddUpdateRecipeCubit extends ReplayCubit<AddUpdateRecipeState> {
             tags: _state.selectedTags,
             visibility: _state.visibility,
             curated: _state.curated,
+            linkedRecipes: _state.linkedRecipes,
           ),
         );
       } else {
@@ -83,6 +86,7 @@ class AddUpdateRecipeCubit extends ReplayCubit<AddUpdateRecipeState> {
           tags: _state.selectedTags,
           visibility: _state.visibility,
           curated: _state.curated,
+          linkedRecipes: _state.linkedRecipes,
         ));
       }
       emit(_state.copyWith(hasChanges: false));
@@ -145,6 +149,11 @@ class AddUpdateRecipeCubit extends ReplayCubit<AddUpdateRecipeState> {
 
   void setCurated(bool curated) {
     emit(state.copyWith(curated: curated, hasChanges: true));
+  }
+
+  /// KitchenOwlPlus: the recipes this one contains.
+  void setLinkedRecipes(List<LinkedRecipe> links) {
+    emit(state.copyWith(linkedRecipes: links, hasChanges: true));
   }
 
   void selectTag(Tag tag, bool selected) {
@@ -256,6 +265,7 @@ class AddUpdateRecipeState extends Equatable {
   final Set<Tag> tags;
   final Set<Tag> selectedTags;
   final bool hasChanges;
+  final List<LinkedRecipe>? linkedRecipes; // KitchenOwlPlus
 
   const AddUpdateRecipeState({
     this.name = "",
@@ -272,6 +282,7 @@ class AddUpdateRecipeState extends Equatable {
     this.tags = const {},
     this.selectedTags = const {},
     this.hasChanges = true,
+    this.linkedRecipes,
   });
 
   AddUpdateRecipeState copyWith({
@@ -289,6 +300,7 @@ class AddUpdateRecipeState extends Equatable {
     Set<Tag>? tags,
     Set<Tag>? selectedTags,
     bool? hasChanges,
+    List<LinkedRecipe>? linkedRecipes,
   }) =>
       AddUpdateRecipeState(
         name: name ?? this.name,
@@ -305,6 +317,7 @@ class AddUpdateRecipeState extends Equatable {
         visibility: visibility ?? this.visibility,
         selectedTags: selectedTags ?? this.selectedTags,
         hasChanges: hasChanges ?? this.hasChanges,
+        linkedRecipes: linkedRecipes ?? this.linkedRecipes,
       );
 
   bool isValid() => name.isNotEmpty;
@@ -325,6 +338,7 @@ class AddUpdateRecipeState extends Equatable {
         visibility,
         selectedTags,
         hasChanges,
+        linkedRecipes,
       ];
 
   bool canMatchIngredients() {

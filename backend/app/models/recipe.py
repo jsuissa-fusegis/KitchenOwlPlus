@@ -165,6 +165,8 @@ class Recipe(Model, DbModelAuthorizeMixin):
         res["items"] = [e.obj_to_item_dict() for e in self.items]
         res["tags"] = [e.obj_to_item_dict() for e in self.tags]
         res["household"] = self.household.obj_to_public_dict()
+        # KitchenOwlPlus: recipes this one contains (additive)
+        res["linked_recipes"] = [e.obj_to_nested_dict() for e in self.links]
 
         for column_name in skip_columns or []:
             if column_name in res:
@@ -179,6 +181,8 @@ class Recipe(Model, DbModelAuthorizeMixin):
                 "planned",
                 "suggestion_score",
                 "suggestion_rank",
+                # KitchenOwlPlus: may be private recipes, never share them along
+                "linked_recipes",
             ]
         )
         return res
@@ -202,6 +206,8 @@ class Recipe(Model, DbModelAuthorizeMixin):
                 for e in self.items
             ],
             "tags": [e.tag.name for e in self.tags],
+            # KitchenOwlPlus
+            "linked_recipes": [e.obj_to_export_dict() for e in self.links],
         }
         return res
 

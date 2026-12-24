@@ -2,6 +2,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/item.dart';
+import 'package:kitchenowl/widgets/chef_knife_icon.dart';
 
 /// One prep line, e.g. "garlic, 3 cloves: minced" (or "garlic: minced"
 /// without an amount). Null when the ingredient has no prep note.
@@ -44,7 +45,7 @@ class SliverRecipePrepList extends StatelessWidget {
                 children: [
                   const Padding(
                     padding: EdgeInsets.only(right: 8, top: 2),
-                    child: Icon(Icons.content_cut_rounded, size: 18),
+                    child: ChefKnifeIcon(size: 18),
                   ),
                   Expanded(child: SelectableText(line)),
                 ],

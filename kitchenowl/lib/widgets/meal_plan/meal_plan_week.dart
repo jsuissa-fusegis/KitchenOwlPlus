@@ -5,9 +5,11 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/cubits/meal_plan_cubit.dart';
 import 'package:kitchenowl/kitchenowl.dart';
+import 'package:kitchenowl/models/linked_recipe.dart';
 import 'package:kitchenowl/models/meal_plan.dart';
 import 'package:kitchenowl/models/planner.dart';
 import 'package:kitchenowl/models/recipe.dart';
+import 'package:kitchenowl/widgets/meal_plan/meal_builder_dialog.dart';
 import 'package:kitchenowl/widgets/meal_plan/meal_plan_dialogs.dart';
 
 /// Width from which the week is shown as 7 columns instead of a list.
@@ -22,11 +24,15 @@ class SliverMealPlanWeek extends StatefulWidget {
   final List<RecipePlan> plans;
   final void Function(RecipePlan plan) openRecipe;
 
+  /// Offer one entry's ingredients for the shopping list; null without a list.
+  final void Function(RecipePlan plan)? shopFor;
+
   const SliverMealPlanWeek({
     super.key,
     required this.cubit,
     required this.plans,
     required this.openRecipe,
+    this.shopFor,
   });
 
   @override
@@ -66,6 +72,14 @@ class _SliverMealPlanWeekState extends State<SliverMealPlanWeek> {
         final Recipe? recipe = await showRecipePicker(context, cubit.household);
         if (recipe == null) return;
         await cubit.addRecipe(recipe, day, meal);
+      case AddKind.meal:
+        final newMeal = await showMealBuilder(context, cubit.household);
+        if (newMeal == null) return;
+        final saved = await cubit.addMeal(newMeal, day, meal);
+        if (saved || !mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context)!.mealPlanSaveFailed),
+        ));
       case AddKind.note:
         final res = await showNoteEditor(context, cubit.household);
         if (res == null) return;
@@ -79,6 +93,11 @@ class _SliverMealPlanWeekState extends State<SliverMealPlanWeek> {
         final target =
             await showMoveToDialog(context, day: entry.day, meal: entry.meal);
         if (target != null) await _move(entry, target.day, target.meal);
+      case _EntryAction.shop:
+        widget.shopFor?.call(switch (entry) {
+          RecipePlanEntry(:final plan) => plan,
+          NoteEntry(:final note) => note.toRecipePlan(),
+        });
       case _EntryAction.servings:
         if (entry is! RecipePlanEntry) return;
         final current = entry.plan.displayServings ??
@@ -216,7 +235,7 @@ class _WeekHeader extends StatelessWidget {
   }
 }
 
-enum _EntryAction { moveTo, servings, edit, remove }
+enum _EntryAction { shop, moveTo, servings, edit, remove }
 
 /// One day (or the "Not scheduled" tray when [day] is null).
 class _DayView extends StatelessWidget {
@@ -531,6 +550,11 @@ class _EntryCard extends StatelessWidget {
         ),
     };
 
+    final makeFirst = switch (entry) {
+      RecipePlanEntry(:final plan) => plan.recipe.makeFirst,
+      NoteEntry() => const <String>[],
+    };
+
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 2),
       color: color,
@@ -560,6 +584,13 @@ class _EntryCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
+                    if (makeFirst.isNotEmpty)
+                      Text(
+                        '${loc.linkedRecipesMakeFirst}: ${makeFirst.join(', ')}',
+                        maxLines: 5,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                   ],
                 ),
               ),
@@ -570,6 +601,16 @@ class _EntryCard extends StatelessWidget {
                   tooltip: loc.more,
                   onSelected: (a) => onMenu!(entry, a),
                   itemBuilder: (context) => [
+                    if (switch (entry) {
+                      RecipePlanEntry(:final plan) =>
+                        plan.recipe.items.isNotEmpty ||
+                            plan.recipe.links.isNotEmpty,
+                      NoteEntry(:final note) => note.items.isNotEmpty,
+                    })
+                      PopupMenuItem(
+                        value: _EntryAction.shop,
+                        child: Text(loc.mealPlanShop),
+                      ),
                     PopupMenuItem(
                       value: _EntryAction.moveTo,
                       child: Text(loc.mealPlanMoveTo),

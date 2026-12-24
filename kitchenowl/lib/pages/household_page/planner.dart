@@ -10,6 +10,7 @@ import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
+import 'package:kitchenowl/models/planner.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/pages/item_selection_page.dart';
@@ -148,18 +149,36 @@ class _PlannerPageState extends State<PlannerPage> {
                                     showCalendarSyncDialog(context, mealPlan),
                                 icon: const Icon(Icons.event_repeat_rounded),
                               ),
-                            if ((state.recipePlans.isNotEmpty ||
-                                    mealPlan.state.notes
-                                        .any((n) => n.items.isNotEmpty)) &&
-                                household.defaultShoppingList != null)
-                              IconButton(
-                                tooltip: AppLocalizations.of(context)!.itemsAdd,
-                                onPressed: () => _openItemSelectionPage(
-                                    context, cubit, mealPlan),
-                                icon: const Icon(
-                                  Icons.add_shopping_cart_rounded,
-                                ),
+                            // KitchenOwlPlus: also listens to the household and
+                            // notes, which can load after the recipe plans
+                            BlocBuilder<HouseholdCubit, HouseholdState>(
+                              builder: (context, householdState) =>
+                                  BlocBuilder<MealPlanCubit, MealPlanState>(
+                                bloc: mealPlan,
+                                builder: (context, mealState) =>
+                                    householdState.household
+                                                    .defaultShoppingList ==
+                                                null ||
+                                            (state.recipePlans.isEmpty &&
+                                                !mealState.notes.any((n) =>
+                                                    n.items.isNotEmpty))
+                                        ? const SizedBox()
+                                        : IconButton(
+                                            tooltip:
+                                                AppLocalizations.of(context)!
+                                                    .mealPlanShop,
+                                            onPressed: () =>
+                                                _openItemSelectionPage(
+                                              context,
+                                              cubit,
+                                              _allPlans(cubit, mealPlan),
+                                            ),
+                                            icon: const Icon(
+                                              Icons.add_shopping_cart_rounded,
+                                            ),
+                                          ),
                               ),
+                            ),
                           ],
                         ),
                       ),
@@ -170,6 +189,8 @@ class _PlannerPageState extends State<PlannerPage> {
                   SliverMealPlanWeek(
                     cubit: mealPlan,
                     plans: state.recipePlans,
+                    shopFor: (plan) =>
+                        _openItemSelectionPage(context, cubit, [plan]),
                     openRecipe: (plan) => _openRecipePage(
                       context,
                       cubit,
@@ -329,22 +350,24 @@ class _PlannerPageState extends State<PlannerPage> {
     }
   }
 
+  List<RecipePlan> _allPlans(PlannerCubit cubit, MealPlanCubit mealPlan) => [
+        ...(cubit.state as LoadedPlannerCubitState).recipePlans,
+        // KitchenOwlPlus: notes with items ("Bagel": bagels, cream cheese)
+        for (final note in mealPlan.state.notes)
+          if (note.items.isNotEmpty) note.toRecipePlan(),
+      ];
+
   Future<void> _openItemSelectionPage(
     BuildContext context,
     PlannerCubit cubit,
-    MealPlanCubit mealPlan,
+    List<RecipePlan> plans,
   ) async {
     await Navigator.of(context, rootNavigator: true)
         .push<(ShoppingList?, List<RecipeItem>)>(
       MaterialPageRoute(
         builder: (ctx) => ItemSelectionPage(
           selectText: AppLocalizations.of(ctx)!.addNumberIngredients,
-          plans: [
-            ...(cubit.state as LoadedPlannerCubitState).recipePlans,
-            // KitchenOwlPlus: notes with items ("Bagel": bagels, cream cheese)
-            for (final note in mealPlan.state.notes)
-              if (note.items.isNotEmpty) note.toRecipePlan(),
-          ],
+          plans: plans,
           title: AppLocalizations.of(ctx)!.addItemTitle,
           shoppingLists: BlocProvider.of<ShoppinglistCubit>(context)
               .state
