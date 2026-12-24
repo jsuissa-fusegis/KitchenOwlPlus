@@ -1,10 +1,13 @@
-// KitchenOwlPlus: landing page for the recipe bookmarklet (`/import-recipe#<payload>`).
+// KitchenOwlPlus: landing page for the recipe bookmarklet and
+// Android's Share menu (`/import-recipe#<payload>`).
 // Forwards the captured payload to the household's import review screen.
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/helpers/pending_recipe_import.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
+import 'package:kitchenowl/services/transaction_handler.dart';
+import 'package:kitchenowl/services/transactions/household.dart';
 
 class RecipeImportRedirectPage extends StatefulWidget {
   const RecipeImportRedirectPage({super.key});
@@ -24,11 +27,17 @@ class _RecipeImportRedirectPageState extends State<RecipeImportRedirectPage> {
   }
 
   Future<void> _forward() async {
-    final content = PendingRecipeImport.take();
-    final householdId =
+    final request = PendingRecipeImport.take();
+    var householdId =
         await PreferenceStorage.getInstance().readInt(key: 'lastHouseholdId');
+    if (request != null && householdId == null) {
+      // None opened yet (e.g. just signed in): no need to ask if there's only one
+      final households = await TransactionHandler.getInstance()
+          .runTransaction(TransactionHouseholdGetAll());
+      if (households.length == 1) householdId = households.first.id;
+    }
     if (!mounted) return;
-    if (content == null || householdId == null) {
+    if (request == null || householdId == null) {
       setState(() => _nothingToImport = true);
       return;
     }
@@ -36,10 +45,10 @@ class _RecipeImportRedirectPageState extends State<RecipeImportRedirectPage> {
       Uri(
         path: '/household/$householdId/recipes/scrape',
         queryParameters: {
-          if (content.sourceUrl != null) 'url': content.sourceUrl,
+          if (request.url != null) 'url': request.url,
         },
       ).toString(),
-      extra: content,
+      extra: request.content,
     );
   }
 
