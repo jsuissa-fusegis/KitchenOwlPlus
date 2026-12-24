@@ -865,9 +865,9 @@
   "recipeDeleteConfirmation": "Are you sure you want to remove {recipe}?",
   "recipeEdit": "Edit recipe",
   "recipeBlockedBySite": "This website blocked the automatic import",
-  "recipeBlockedBySiteHint": "The site asked to verify that a human is visiting. Open the recipe in your browser and use the bookmarklet, or copy the recipe and paste it here.",
+  "recipeBlockedBySiteHint": "The site asked to verify that a human is visiting. Open the recipe in your browser and use the bookmarklet, or copy the recipe and paste it here. On Android, you can also select the recipe text and share it to KitchenOwl.",
   "recipeBookmarkletInstall": "Install the browser bookmarklet",
-  "recipeImportNothingToImport": "Nothing to import. Make sure you are signed in, then click the bookmarklet again on the recipe page.",
+  "recipeImportNothingToImport": "Nothing to import. Sign in and open your household, then share the recipe page or click the bookmarklet again.",
   "recipeParsingText": "Reading the recipe text",
   "recipePaste": "Paste recipe",
   "recipePasteHint": "Paste the recipe here, e.g. from OneNote. Put the title on the first line; headings like \"Ingredients\" and \"Directions\" help.",
@@ -1097,7 +1097,7 @@
   "linkedRecipeReplacesHint": "You'll shop for the linked recipe's ingredients instead of this one.",
   "linkedRecipeNoItem": "None (an extra part)",
   "recipeSiteUnreachable": "Your KitchenOwl server couldn't reach this website",
-  "recipeSiteUnreachableHint": "Some sites can't be reached from the server even though they open fine in your browser. Open the recipe there and use the bookmarklet, or copy the recipe and paste it here.",
+  "recipeSiteUnreachableHint": "Some sites can't be reached from the server even though they open fine in your browser. Open the recipe there and use the bookmarklet, or copy the recipe and paste it here. On Android, you can also select the recipe text and share it to KitchenOwl.",
   "linkedRecipeSuggest": "Link {recipe}?",
   "@linkedRecipeSuggest": {
     "placeholders": {

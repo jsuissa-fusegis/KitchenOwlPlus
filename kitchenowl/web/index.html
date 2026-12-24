@@ -107,5 +107,10 @@
 
 <body>
   <script src="flutter_bootstrap.js" async=""></script>
+  <!-- KitchenOwlPlus: receives recipes from Android's Share menu (see share_worker.js) -->
+  <script>
+    navigator.serviceWorker?.register("share_worker.js?v=1", { scope: "share-target/" })
+      .catch((e) => console.warn("Share menu import unavailable:", e));
+  </script>
 
 </body></html>

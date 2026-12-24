@@ -6,6 +6,13 @@ Base: upstream `v0.9.1`.
 
 ## [Unreleased]
 
+## [0.9.1-plus.2] - 2026-12-24
+### Added
+- **Share from Android**: with the web app installed (Chrome → ⋮ → Install app), KitchenOwl is in
+  the phone's Share menu. Sharing a recipe page imports its link; sharing selected text imports the
+  text. A small service worker (`web/share_worker.js`) hands it over on the phone, so shared text
+  stays out of URLs and request logs. If the app was installed before, reinstall it once.
+
 ## [0.9.1-plus.1] - 2026-12-23
 ### Upgrading (from upstream v0.9.1 or an earlier fork build)
 - Three database migrations run on start, all additive (existing data is unchanged):
@@ -226,3 +233,4 @@ Key decisions and why (moved here from ROADMAP.md on 2026-12-23). Format: date -
 - 2026-12-23 - Linked ingredients are listed (ticked) on the recipe page instead of one checkbox per linked recipe - you can skip the single thing you already have.
 - 2026-12-23 - Linked amounts are batches, not converted cups/grams - predictable, and US unit conversion doesn't exist yet.
 - 2026-12-23 - Backups go to Cloud Storage with the VM's own identity (create + read only) - no key file on the VM, and a compromised VM can't delete backups. The bucket's lifecycle rule does the deleting.
+- 2026-12-24 - Android sharing uses POST + a service worker limited to `share-target/`, not a GET share target - GET would write shared recipe text into request logs.
