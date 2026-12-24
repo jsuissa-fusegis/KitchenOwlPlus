@@ -51,6 +51,13 @@ RUN flutter packages get
 # Build the app for the web
 RUN flutter build web --release --wasm --no-web-resources-cdn --web-content-hash
 
+# KitchenOwlPlus: flutter_bootstrap.js picks the app version to load, but its name never changes
+# and proxies may cache it despite our no-cache header (Cloudflare: 4 hours), so browsers kept
+# running the previous release. A content hash in its URL makes every build load its own copy.
+RUN hash=$(sha256sum build/web/flutter_bootstrap.js | cut -c1-12) \
+    && sed -i "s/flutter_bootstrap\.js\"/flutter_bootstrap.js?v=$hash\"/" build/web/index.html \
+    && grep -q "flutter_bootstrap.js?v=$hash" build/web/index.html
+
 # ------------
 # BACKEND BUILDER
 # ------------

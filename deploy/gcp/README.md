@@ -105,6 +105,8 @@ docker compose up -d
 Restore onto the same or a newer app version; database migrations run on start.
 
 ## Troubleshooting
+- Browser shows an old version after an update: compare `curl -sI` cache headers through Cloudflare
+  with `localhost:8080` on the VM. Cloudflare's Browser Cache TTL overrides ours for `.js` files.
 - Logs: `sudo docker compose logs --tail 100 kitchenowl` (or `cloudflared`)
 - Tunnel status: Cloudflare Zero Trust → Networks → Tunnels (should say *Healthy*)
 - Memory: `free -h`; the app is capped at 640 MB, swap absorbs spikes
