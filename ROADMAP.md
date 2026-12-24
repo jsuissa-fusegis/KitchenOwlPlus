@@ -49,7 +49,7 @@ reached only through a Cloudflare Tunnel. Nothing billable on GCP without an exp
 - [x] Nightly backup of `/data` (SQLite + uploads) to a private Cloud Storage bucket (us-central1, under 5 GB), kept 14 days; restore tested (2026-12-23)
 - [x] Create admin, then `DISABLE_ONBOARDING=true`
 
-### v0.6 - Linked recipes  (status: built, not deployed)
+### v0.6 - Linked recipes  (status: live since v0.9.1-plus.1, 2026-12-23)
 - [x] Link recipes: "make first" (Basic TVP → TVP meatsauce) and meals built from parts (Sloppy Joe)
 - [x] Shopping takes the linked recipe's ingredients; untick a part you have left over
 - [x] Planner entries and recipe pages show what to make first
