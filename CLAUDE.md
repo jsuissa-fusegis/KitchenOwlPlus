@@ -13,7 +13,8 @@ It's used by one household. We develop locally in Docker, then deploy to a GCP e
   Dockerfile clones Flutter itself.
 - `Dockerfile` (root): a single image with the Flutter web build and the backend, served on :8080.
 - `deploy/`: **fork-only** compose files and env templates; `deploy/gcp/` has the VM setup
-  script and the production runbook (GCP e2-micro, IPv6-only, Cloudflare Tunnel, Docker Hub image).
+  script, nightly backup and the production runbook (GCP e2-micro, IPv6-only, Cloudflare Tunnel,
+  Docker Hub image).
 
 ## Commands
 - Run locally: `cp deploy/.env.example deploy/.env` (set `JWT_SECRET_KEY`), then

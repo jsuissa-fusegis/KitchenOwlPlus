@@ -1,0 +1,19 @@
+# Nightly backup to Cloud Storage (installed by setup-backup.sh).
+[Unit]
+Description=KitchenOwlPlus backup to Cloud Storage
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/opt/kitchenowlplus/backup.env
+Environment=DATA_DIR=/opt/kitchenowlplus/data
+ExecStart=/usr/bin/python3 /opt/kitchenowlplus/backup.py run
+# The VM has 1 GB RAM: stay out of the app's way.
+Nice=10
+MemoryMax=150M
+TimeoutStartSec=30min
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=full

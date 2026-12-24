@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly KitchenOwlPlus backup
+
+[Timer]
+# An hour before unattended-upgrades may reboot the VM (10:00 UTC).
+OnCalendar=*-*-* 09:00:00 UTC
+# Catch up if the VM was off.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
