@@ -3,6 +3,8 @@ from lark import Lark, Transformer, Tree, Token
 from lark.visitors import Interpreter
 import re
 
+from app.util.unit_forms import join_mixed_numbers, unit_for, unit_meaning
+
 grammar = r"""
 start: ","* item (","+ item)*
 
@@ -46,8 +48,9 @@ class TreeItem(Tree):
                 cast(Token, self.unit.children[0]).type
                 == cast(Token, other.unit.children[0]).type
                 and not cast(Token, other.unit.children[0]).type == "DESCRIPTION"
-                or cast(Token, self.unit.children[0]).lower().strip()
-                == cast(Token, other.unit.children[0]).lower().strip()
+                # KitchenOwlPlus: "cup" and "cups", "oz" and "ounce" are the same
+                or unit_meaning(cast(Token, self.unit.children[0]))
+                == unit_meaning(cast(Token, other.unit.children[0]))
             )
         )
 
@@ -63,11 +66,14 @@ class T(Transformer):
 class Printer(Interpreter):
     def item(self, item: Tree):
         res = ""
+        value = 1.0
         for child in item.children:
             if isinstance(child, Tree):
                 if res and cast(Token, child.children[0]).type == "DESCRIPTION":
-                    res += " "
-                res += self.visit(child)
+                    # KitchenOwlPlus: singular or plural, to fit the number
+                    res += " " + unit_for(child.children[0], value)
+                else:
+                    res += self.visit(child)
             elif child.type == "NUMBER":
                 value = round(child.value, 5)
                 res += str(int(value)) if value.is_integer() else f"{value}"
@@ -124,6 +130,8 @@ def merge(description: str, added: str) -> str:
 
 
 def clean(input: str) -> str:
+    # KitchenOwlPlus: "1½" is 1.5; replacing only the glyph would make it 10.5
+    input = join_mixed_numbers(input)
     input = re.sub(
         r"¼|½|¾|⅐|⅑|⅒|⅓|⅔|⅕|⅖|⅗|⅘|⅙|⅚|⅛|⅜|⅝|⅞",
         lambda match: {

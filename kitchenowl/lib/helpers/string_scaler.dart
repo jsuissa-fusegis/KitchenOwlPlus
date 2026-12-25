@@ -1,10 +1,13 @@
 import 'package:fraction/fraction.dart';
 import 'package:intl/intl.dart';
+import 'package:kitchenowl/helpers/unit_forms.dart';
 import 'dart:math' as math;
 
 abstract class StringScaler {
   static String scale(String str, Fraction factor, [int decimals = 2]) {
     if (str.isEmpty) str = "1x";
+    // KitchenOwlPlus: scale "1 1/2" as one number, not as 1 and 1/2
+    str = joinMixedNumbers(str);
     // Replace custom unicode
     str = str.replaceAllMapped(
       RegExp('¼|½|¾|⅐|⅑|⅒|⅓|⅔|⅕|⅖|⅗|⅘|⅙|⅚|⅛|⅜|⅝|⅞'),
@@ -84,6 +87,7 @@ abstract class StringScaler {
       );
     });
 
-    return str;
+    // KitchenOwlPlus: "2 cup" -> "2 cups", "1 cups" -> "1 cup"
+    return fitUnits(str);
   }
 }

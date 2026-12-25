@@ -8,6 +8,7 @@ from flask import current_app
 
 from app.config import SUPPORTED_LANGUAGES
 from app.models import Household, Item
+from app.util.unit_forms import fit_units
 
 LLM_MODEL = os.getenv("LLM_MODEL")
 LLM_API_URL = os.getenv("LLM_API_URL")
@@ -70,17 +71,26 @@ class IngredientParsingResult:
         return f"{self.originalText} -> {self.name} ({self.description})"
 
 
-def ingredientDetails(parsed_ingredients: list[IngredientParsingResult]) -> dict[str, dict[str, str]]:
+def ingredientDetails(
+    parsed_ingredients: list[IngredientParsingResult],
+) -> dict[str, dict[str, str]]:
     """KitchenOwlPlus: extra per-ingredient data keyed by the original text.
 
     Kept apart from "items" because unmatched ingredients are null there, and
-    older clients expect that shape. Currently only the preparation note.
+    older clients expect that shape. Has the name and amount read from the line,
+    so a new ingredient can be prefilled, and the preparation note.
     """
-    return {
-        ingredient.originalText: {"prep": ingredient.preparation}
-        for ingredient in parsed_ingredients
-        if getattr(ingredient, "preparation", None)
-    }
+    details: dict[str, dict[str, str]] = {}
+    for ingredient in parsed_ingredients:
+        found = {
+            "name": (ingredient.name or "").strip(),
+            "amount": (ingredient.description or "").strip(),
+            "prep": getattr(ingredient, "preparation", None) or "",
+        }
+        found = {key: value for key, value in found.items() if value}
+        if found:
+            details[ingredient.originalText] = found
+    return details
 
 
 def parseNLP(ingredients: list[str]) -> list[IngredientParsingResult]:
@@ -94,7 +104,9 @@ def parseNLP(ingredients: list[str]) -> list[IngredientParsingResult]:
     ) -> str:
         if isinstance(amount, ingredient_parser.dataclasses.CompositeIngredientAmount):
             return amount.text
-        return f"{amount.quantity} {amount.unit}"
+        # KitchenOwlPlus: "oz" like the app's unit buttons, and "2 cups", not "2 cup"
+        unit = "oz" if str(amount.unit) == "ounce" else amount.unit
+        return fit_units(f"{amount.quantity} {unit}")
 
     def parseNLPSingle(ingredient: str) -> IngredientParsingResult:
         parsed = ingredient_parser.parse_ingredient(ingredient)

@@ -50,6 +50,9 @@ reached only through a Cloudflare Tunnel. Nothing billable on GCP without an exp
 - [x] Create admin, then `DISABLE_ONBOARDING=true`
 
 ### v0.7 - Phone  (status: built, needs a test on a real Android phone)
+- [x] Import: add an ingredient (name, icon, amount, prep) on one screen, with unit buttons
+- [x] Import: add extra ingredients during the review
+- [x] Shopping list adds up "cup"/"cups", "oz"/"ounce"; singular or plural fits the number
 - [x] Android Share menu → import a recipe page or selected text
 
 ### v0.6 - Linked recipes  (status: live since v0.9.1-plus.1, 2026-12-23)

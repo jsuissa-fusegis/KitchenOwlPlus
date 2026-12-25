@@ -9,12 +9,14 @@ import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/helpers/url_launcher.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
+import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/widgets/import_link_button.dart';
 import 'package:kitchenowl/services/transactions/recipe.dart';
 import 'package:kitchenowl/services/transaction_handler.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/recipe_import_content.dart';
 import 'package:kitchenowl/models/recipe_scrape.dart';
+import 'package:kitchenowl/pages/ingredient_edit_page.dart';
 import 'package:kitchenowl/pages/recipe_add_update_page.dart';
 import 'package:kitchenowl/styles/color_mapper.dart';
 import 'package:kitchenowl/widgets/recipe_paste_dialog.dart';
@@ -57,6 +59,15 @@ class _RecipeScraperPageState extends State<RecipeScraperPage> {
         .then((r) {
       if (mounted) setState(() => recipes = r);
     });
+  }
+
+  /// KitchenOwlPlus: add an ingredient the recipe page didn't list.
+  Future<void> _addIngredient() async {
+    final item = await Navigator.of(context, rootNavigator: true)
+        .push<RecipeItem>(MaterialPageRoute(
+      builder: (context) => IngredientEditPage(household: widget.household),
+    ));
+    if (item != null && mounted) cubit.addItem(item);
   }
 
   @override
@@ -290,15 +301,23 @@ class _RecipeScraperPageState extends State<RecipeScraperPage> {
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         sliver: SliverToBoxAdapter(
                           child: Wrap(
-                            children: state.items.entries.map(
+                            children: state.items.entries.map<Widget>(
                               (entry) {
+                                // KitchenOwlPlus: no recipe line to show
+                                final added = state.added.contains(entry.key);
                                 return StringItemMatch(
                                   household: widget.household,
-                                  string: entry.key,
+                                  string: added ? '' : entry.key,
                                   item: entry.value,
+                                  parsed: state.parsed[entry.key],
+                                  prep: state.prepNotes[entry.key],
+                                  onEdited: (item) =>
+                                      cubit.setEditedItem(entry.key, item),
                                   footer: ImportLinkButton(
                                     household: widget.household,
-                                    line: entry.key,
+                                    line: added
+                                        ? entry.value?.name ?? ''
+                                        : entry.key,
                                     link: entry.value == null
                                         ? null
                                         : state.links[entry.key],
@@ -318,6 +337,19 @@ class _RecipeScraperPageState extends State<RecipeScraperPage> {
                                 );
                               },
                             ).toList(),
+                          ),
+                        ),
+                      ),
+                      // KitchenOwlPlus
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        sliver: SliverToBoxAdapter(
+                          child: OutlinedButton.icon(
+                            icon: const Icon(Icons.add),
+                            label: Text(
+                              AppLocalizations.of(context)!.ingredientAdd,
+                            ),
+                            onPressed: _addIngredient,
                           ),
                         ),
                       ),

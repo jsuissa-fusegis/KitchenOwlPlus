@@ -1,14 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:kitchenowl/cubits/household_cubit.dart';
 import 'package:kitchenowl/cubits/settings_cubit.dart';
-import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
-import 'package:kitchenowl/models/update_value.dart';
-import 'package:kitchenowl/pages/item_page.dart';
-import 'package:kitchenowl/pages/item_search_page.dart';
+import 'package:kitchenowl/models/recipe_scrape.dart';
+import 'package:kitchenowl/pages/ingredient_edit_page.dart';
 import 'package:kitchenowl/widgets/shopping_item.dart';
 
 class StringItemMatch extends StatelessWidget {
@@ -18,6 +15,13 @@ class StringItemMatch extends StatelessWidget {
   final void Function(RecipeItem?) itemSelected;
   final bool optional;
 
+  /// KitchenOwlPlus: the ingredient after editing it.
+  final ValueChanged<RecipeItem> onEdited;
+
+  /// KitchenOwlPlus: read from the line, to fill in a new ingredient.
+  final ParsedIngredient? parsed;
+  final String? prep;
+
   /// KitchenOwlPlus: extra control under the ingredient.
   final Widget? footer;
 
@@ -25,6 +29,9 @@ class StringItemMatch extends StatelessWidget {
     super.key,
     required this.household,
     required this.itemSelected,
+    required this.onEdited,
+    this.parsed,
+    this.prep,
     required this.string,
     this.item,
     this.footer,
@@ -70,8 +77,8 @@ class StringItemMatch extends StatelessWidget {
                   ? ShoppingItemWidget(
                       item: item!,
                       selected: true,
-                      onPressed: (_) => _onPressed(context),
-                      onLongPressed: (_) => _onLongPressed(context),
+                      onPressed: (_) => _edit(context),
+                      onLongPressed: (_) => _edit(context),
                     )
                   : Center(
                       child: SizedBox(
@@ -81,7 +88,7 @@ class StringItemMatch extends StatelessWidget {
                           style: const ButtonStyle(
                             padding: WidgetStatePropertyAll(EdgeInsets.zero),
                           ),
-                          onPressed: () => _onPressed(context),
+                          onPressed: () => _edit(context),
                           child: const Icon(Icons.add),
                         ),
                       ),
@@ -107,44 +114,20 @@ class StringItemMatch extends StatelessWidget {
     );
   }
 
-  Future<void> _onPressed(BuildContext context) async {
-    final items = await Navigator.of(context, rootNavigator: true)
-            .push<List<Item>>(MaterialPageRoute(
-          builder: (context) => ItemSearchPage(
-            household: household,
-            multiple: false,
-            title: string,
-            selectedItems: item != null ? [item!] : const [],
-          ),
-        )) ??
-        [];
-    if (items.length == 1) {
-      itemSelected(
-        RecipeItem.fromItem(
-          item: items[0],
-          optional: optional,
-        ),
-      );
-    }
-  }
-
-  Future<void> _onLongPressed(BuildContext context) async {
-    final res = await Navigator.of(context, rootNavigator: true)
-        .push<UpdateValue<RecipeItem>>(
-      MaterialPageRoute(
-        builder: (BuildContext ctx) => BlocProvider.value(
-          value: context.read<HouseholdCubit>(),
-          child: ItemPage(
-            item: item!,
-          ),
-        ),
+  // KitchenOwlPlus: everything about the ingredient on one page (was: pick an
+  // item, then long press it to edit the amount, icon, ...)
+  Future<void> _edit(BuildContext context) async {
+    final edited = await Navigator.of(context, rootNavigator: true)
+        .push<RecipeItem>(MaterialPageRoute(
+      builder: (context) => IngredientEditPage(
+        household: household,
+        line: string,
+        item: item,
+        parsed: parsed,
+        prep: prep,
       ),
-    );
-    if (res != null &&
-        res.data != null &&
-        (res.state == UpdateEnum.deleted || res.state == UpdateEnum.updated)) {
-      itemSelected(res.data!);
-    }
+    ));
+    if (edited != null) onEdited(edited);
   }
 
   void _setOptional(bool value) {

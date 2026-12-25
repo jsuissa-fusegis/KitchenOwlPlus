@@ -6,6 +6,7 @@ import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/linked_recipe.dart';
 import 'package:kitchenowl/models/planner.dart';
 import 'package:kitchenowl/models/recipe.dart';
+import 'package:kitchenowl/models/recipe_scrape.dart';
 import 'package:kitchenowl/widgets/meal_plan/meal_builder_dialog.dart';
 
 import '../cubits/local_only_transaction_handler.dart';
@@ -50,7 +51,7 @@ void main() {
         'Buns': '2',
         'Tomato': '4',
         'TVP': '½ cup',
-        'Broth': '1 cups',
+        'Broth': '1 cup',
       });
     });
 
@@ -186,7 +187,7 @@ void main() {
     expect(amounts(cubit.state.itemsToAdd), {
       'Tomato': '4',
       'TVP': '½ cup',
-      'Broth': '1 cups',
+      'Broth': '1 cup',
     });
     final section = cubit.state.linkedSections.single;
     cubit.linkedItemSelected(section, tvp.items.last);
@@ -258,6 +259,75 @@ void main() {
       expect(saved.links.single.batches, 2);
     });
 
+    test('an extra ingredient is saved, can be linked and removed', () {
+      final added = review
+          .withAdded(const RecipeItem(name: 'Lime', description: '1'))
+          .withAdded(const RecipeItem(name: 'Salsa'));
+      final [lime, salsa] = added.added.toList();
+      expect(added.toRecipe().items.map((i) => i.name), [
+        'Onion',
+        'Lime',
+        'Salsa',
+      ]);
+      // Editing it doesn't turn its key into a recipe line
+      final edited = added.withEdited(lime, const RecipeItem(name: 'Lemon'));
+      expect(edited.toRecipe().items[1].originalText, isNull);
+
+      final linked = edited.withLink(salsa, LinkedRecipe(recipe: tvp));
+      expect(linked.toRecipe().links.single.itemName, 'Salsa');
+      final removed = linked.withoutAdded(salsa);
+      expect(removed.toRecipe().links, isEmpty);
+      expect(removed.toRecipe().items.map((i) => i.name), ['Onion', 'Lemon']);
+      // A removed one's key isn't given to another that is still there
+      final again = linked
+          .withoutAdded(lime)
+          .withAdded(const RecipeItem(name: 'Rice'));
+      expect(again.toRecipe().items.map((i) => i.name), [
+        'Onion',
+        'Salsa',
+        'Rice',
+      ]);
+    });
+
+    test('two lines with the same ingredient keep both amounts', () {
+      final saved = review
+          .withEdited(
+            '1 onion',
+            const RecipeItem(name: 'Onion', description: '1', optional: true),
+          )
+          .withAdded(const RecipeItem(name: 'Onion', description: '1 cup'))
+          .toRecipe();
+      expect(saved.items.single.description, '1, 1 cup');
+      expect(saved.items.single.optional, isFalse);
+    });
+
+    test('what the server read from a line is available for editing', () {
+      const line = '1 onion, diced';
+      final state = RecipeScraperLoadedState.fromScrape(
+        RecipeScrape.fromJson({
+          'recipe': {'id': null, 'name': 'Chili', 'description': ''},
+          'items': {line: null},
+          'ingredient_details': {
+            line: {'name': 'onion', 'amount': '1', 'prep': 'diced'},
+          },
+        }),
+      );
+      expect(state.parsed[line], (name: 'onion', amount: '1'));
+      expect(
+        state.withDetails(line, const RecipeItem(name: 'Onion')).prep,
+        'diced',
+      );
+
+      // A prep note cleared on the edit screen stays cleared when saved
+      final saved = state
+          .withEdited(line, const RecipeItem(name: 'Onion'))
+          .toRecipe()
+          .items
+          .single;
+      expect(saved.prep, isNull);
+      expect(saved.originalText, line);
+    });
+
     test('the link follows a changed item and goes with a removed one', () {
       final linked = review.withLink('1 onion', LinkedRecipe(recipe: tvp));
       final renamed = linked.copyWith(
@@ -287,7 +357,7 @@ void main() {
       'Buns': '4',
       'Tomato': '4',
       'TVP': '½ cup',
-      'Broth': '1 cups',
+      'Broth': '1 cup',
     });
   });
 }

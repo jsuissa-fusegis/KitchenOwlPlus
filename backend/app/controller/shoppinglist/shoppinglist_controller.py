@@ -26,6 +26,7 @@ from .schemas import (
 from app.errors import NotFoundRequest, InvalidUsage
 from datetime import datetime, timedelta, timezone
 import app.util.description_merger as description_merger
+from app.util.unit_forms import fit_units
 from app import socketio
 
 
@@ -437,7 +438,8 @@ def addRecipeItems(args, id):
                     )
                     db.session.add(con)
                 else:
-                    con = ShoppinglistItems(description=description)
+                    # KitchenOwlPlus: "2 cup" from older recipes becomes "2 cups"
+                    con = ShoppinglistItems(description=fit_units(description))
                     con.created_by = current_user.id
                     con.item = item
                     con.shoppinglist = shoppinglist
