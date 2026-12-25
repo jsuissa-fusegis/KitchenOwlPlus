@@ -58,11 +58,27 @@ class RecipeScraperCubit extends Cubit<RecipeScraperState> {
   void updateItem(String key, RecipeItem? item) {
     final _state = state;
     if (_state is RecipeScraperLoadedState) {
+      if (item == null && _state.added.contains(key)) {
+        return emit(_state.withoutAdded(key));
+      }
       final map = Map.of(_state.items);
       // KitchenOwlPlus: a newly picked item gets the line's text and prep too
       map[key] = item == null ? null : _state.withDetails(key, item);
       emit(_state.copyWith(items: map));
     }
+  }
+
+  /// KitchenOwlPlus: an ingredient edited as a whole. Its prep note is used as it
+  /// is, so it can be cleared.
+  void setEditedItem(String key, RecipeItem item) {
+    final _state = state;
+    if (_state is RecipeScraperLoadedState) emit(_state.withEdited(key, item));
+  }
+
+  /// KitchenOwlPlus: an ingredient the recipe page didn't list.
+  void addItem(RecipeItem item) {
+    final _state = state;
+    if (_state is RecipeScraperLoadedState) emit(_state.withAdded(item));
   }
 
   /// KitchenOwlPlus: link the ingredient line [key] to the recipe that makes it.
@@ -118,20 +134,30 @@ class RecipeScraperLoadedState extends RecipeScraperState {
   /// KitchenOwlPlus: preparation notes keyed like [items].
   final Map<String, String> prepNotes;
 
+  /// KitchenOwlPlus: name and amount read from each line, keyed like [items].
+  final Map<String, ParsedIngredient> parsed;
+
   /// KitchenOwlPlus: recipes that make an ingredient, keyed like [items].
   final Map<String, LinkedRecipe> links;
+
+  /// KitchenOwlPlus: keys of [items] the user added; they aren't recipe lines.
+  final Set<String> added;
 
   const RecipeScraperLoadedState({
     required this.recipe,
     required this.items,
     this.prepNotes = const {},
+    this.parsed = const {},
     this.links = const {},
+    this.added = const {},
   });
 
   RecipeScraperLoadedState.fromScrape(RecipeScrape scrape)
       : recipe = scrape.recipe,
         links = const {},
+        added = const {},
         prepNotes = scrape.prepNotes,
+        parsed = scrape.parsed,
         items = scrape.items.map(
           (key, value) => MapEntry(
             key,
@@ -153,8 +179,26 @@ class RecipeScraperLoadedState extends RecipeScraperState {
 
   /// KitchenOwlPlus: [item] with the imported line ([key]) as its original
   /// text and the parser's prep note, unless it already has them.
-  RecipeItem withDetails(String key, RecipeItem item) =>
-      _withDetailsFor(recipe, prepNotes, key, item);
+  RecipeItem withDetails(String key, RecipeItem item) => added.contains(key)
+      ? item
+      : _withDetailsFor(recipe, prepNotes, key, item);
+
+  /// KitchenOwlPlus: with [item] as an extra ingredient after the recipe's own.
+  RecipeScraperLoadedState withAdded(RecipeItem item) {
+    var n = added.length + 1;
+    while (items.containsKey('added $n')) n++;
+    return copyWith(
+      items: {...items, 'added $n': item},
+      added: {...added, 'added $n'},
+    );
+  }
+
+  /// KitchenOwlPlus: without the extra ingredient [key] and its link.
+  RecipeScraperLoadedState withoutAdded(String key) => copyWith(
+        items: Map.of(items)..remove(key),
+        links: Map.of(links)..remove(key),
+        added: Set.of(added)..remove(key),
+      );
 
   static RecipeItem _withDetailsFor(Recipe recipe,
       Map<String, String> prepNotes, String key, RecipeItem item) {
@@ -167,16 +211,28 @@ class RecipeScraperLoadedState extends RecipeScraperState {
     );
   }
 
+  /// KitchenOwlPlus: [item] replaces the one for [key], with its prep note as is.
+  RecipeScraperLoadedState withEdited(String key, RecipeItem item) =>
+      copyWith(items: {
+        ...items,
+        key: item.copyWith(
+          originalText: Nullable(withDetails(key, item).originalText),
+        ),
+      });
+
   RecipeScraperLoadedState copyWith({
     Recipe? recipe,
     Map<String, RecipeItem?>? items,
     Map<String, LinkedRecipe>? links,
+    Set<String>? added,
   }) =>
       RecipeScraperLoadedState(
         recipe: recipe ?? this.recipe,
         items: items ?? this.items,
         prepNotes: prepNotes,
+        parsed: parsed,
         links: links ?? this.links,
+        added: added ?? this.added,
       );
 
   /// KitchenOwlPlus: a line without a matched item gets one named after the
@@ -194,7 +250,10 @@ class RecipeScraperLoadedState extends RecipeScraperState {
                 key,
                 RecipeItem(
                   name: link.recipe.name,
-                  description: amountInLine(key, link.recipe.name),
+                  description: switch (parsed[key]?.amount) {
+                    final String amount when amount.isNotEmpty => amount,
+                    _ => amountInLine(key, link.recipe.name),
+                  },
                 ),
               ),
             },
@@ -205,14 +264,23 @@ class RecipeScraperLoadedState extends RecipeScraperState {
 
   /// The recipe to save: matched ingredients only, one per item name.
   Recipe toRecipe() {
-    // KitchenOwlPlus: keep each ingredient's imported line and prep note.
-    final recipeItems = items.entries
-        .where((e) => e.value != null)
-        .map((e) => withDetails(e.key, e.value!))
-        .fold<List<RecipeItem>>(
-      [],
-      (l, e) => l.map((o) => o.name).contains(e.name) ? l : l + [e],
-    ).toList();
+    // KitchenOwlPlus: items got their line and prep note when they were added.
+    // Adding them again here would bring back a prep note the user cleared.
+    final byName = <String, RecipeItem>{};
+    for (final item in items.values.whereType<RecipeItem>()) {
+      byName.update(
+        item.name,
+        // KitchenOwlPlus: a recipe has an ingredient once, so keep both amounts
+        (first) => first.copyWith(
+          description: [first.description, item.description]
+              .where((d) => d.isNotEmpty)
+              .join(', '),
+          optional: first.optional && item.optional,
+        ),
+        ifAbsent: () => item,
+      );
+    }
+    final recipeItems = byName.values.toList();
 
     // KitchenOwlPlus: a removed ingredient takes its link with it
     final linked = [
@@ -232,5 +300,5 @@ class RecipeScraperLoadedState extends RecipeScraperState {
   }
 
   @override
-  List<Object?> get props => [recipe, items, prepNotes, links];
+  List<Object?> get props => [recipe, items, prepNotes, parsed, links, added];
 }

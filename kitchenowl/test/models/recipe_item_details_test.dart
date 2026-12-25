@@ -75,7 +75,7 @@ void main() {
   });
 
   test("Imported recipe keeps each ingredient's line and prep note", () {
-    const state = RecipeScraperLoadedState(
+    final state = RecipeScraperLoadedState.fromScrape(const RecipeScrape(
       recipe: Recipe(name: "Bread", source: "https://example.com/bread"),
       items: {
         "3 cloves garlic, minced":
@@ -84,7 +84,7 @@ void main() {
         "unmatched line": null,
       },
       prepNotes: {"3 cloves garlic, minced": "minced"},
-    );
+    ));
     final items = {for (final i in state.toRecipe().items) i.name: i};
     expect(items.keys, unorderedEquals(["garlic", "salt"]));
     expect(items["garlic"]!.originalText, "3 cloves garlic, minced");

@@ -6,6 +6,28 @@ Base: upstream `v0.9.1`.
 
 ## [Unreleased]
 
+## [0.9.1-plus.4] - 2026-12-25
+### Added
+- Unit buttons (teaspoon, tablespoon, cup, oz) next to the quick amounts, on the import screen and
+  wherever an ingredient or shopping item's amount is edited.
+- Import: "Add an ingredient" under the list, for anything the recipe page didn't mention.
+- Import: `ingredient_details` also has each line's `name` and `amount` (additive).
+
+### Changed
+- Import: an ingredient's name, icon, amount, prep note and optional switch are on **one screen**
+  (was: pick an item, then long press it to edit the rest). It's filled in from the recipe line and
+  suggests your existing ingredients. A new ingredient is saved with its icon right away, so it can
+  be picked again even if you don't finish the import.
+- Shopping list: amounts add up when their units mean the same ("1 cup" + "2 cups" = "3 cups",
+  "1 oz" + "2 ounces" = "3 oz", also tsp, tbsp, lb, ...). Different units aren't converted.
+- Units are singular or plural to fit the number, on the shopping list, when scaling a recipe, in
+  imports and with the unit buttons. Imported ounces are written "oz".
+
+### Fixed
+- Mixed numbers are one number: "1½ cup" was added up as 10.5, and "1 1/2 cup" was scaled in two parts.
+- Import: when two lines use the same ingredient, both amounts are kept (was: only the first).
+- Import: a prep note you clear stays cleared.
+
 ## [0.9.1-plus.3] - 2026-12-24
 ### Fixed
 - After an update, browsers kept running the previous version for up to 4 hours: Cloudflare
@@ -240,3 +262,4 @@ Key decisions and why (moved here from ROADMAP.md on 2026-12-23). Format: date -
 - 2026-12-23 - Linked amounts are batches, not converted cups/grams - predictable, and US unit conversion doesn't exist yet.
 - 2026-12-23 - Backups go to Cloud Storage with the VM's own identity (create + read only) - no key file on the VM, and a compromised VM can't delete backups. The bucket's lifecycle rule does the deleting.
 - 2026-12-24 - Android sharing uses POST + a service worker limited to `share-target/`, not a GET share target - GET would write shared recipe text into request logs.
+- 2026-12-25 - Unit spellings are a fixed English table, once on the server (adding up) and once in the app (scaling offline) - predictable, no new dependency. Units are not converted into each other.

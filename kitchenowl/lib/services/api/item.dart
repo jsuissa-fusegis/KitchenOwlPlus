@@ -73,6 +73,14 @@ extension ItemApi on ApiService {
     return res.statusCode == 200;
   }
 
+  /// KitchenOwlPlus: like [addItem], but returns the saved item with its id.
+  Future<Item?> createItem(Household household, Item item) async {
+    final res = await post('${householdPath(household)}$baseRoute',
+        jsonEncode(item.toJsonWithId()));
+
+    return res.statusCode == 200 ? Item.fromJson(jsonDecode(res.body)) : null;
+  }
+
   Future<bool> mergeItems(Item item, Item other) async {
     final res = await post(
       '$baseRoute/${item.id}',

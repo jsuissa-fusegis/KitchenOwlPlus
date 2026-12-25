@@ -67,6 +67,9 @@ class RecipeScrapeErrorEvent extends RecipeScrapeEvent {
   List<Object?> get props => [statusCode, message];
 }
 
+/// KitchenOwlPlus: what the server read from an ingredient line; empty if unknown.
+typedef ParsedIngredient = ({String name, String amount});
+
 class RecipeScrape extends Equatable {
   final Recipe recipe;
   final Map<String, RecipeItem?> items;
@@ -74,10 +77,14 @@ class RecipeScrape extends Equatable {
   /// KitchenOwlPlus: preparation notes ("minced") keyed like [items].
   final Map<String, String> prepNotes;
 
+  /// KitchenOwlPlus: name and amount read from each line, keyed like [items].
+  final Map<String, ParsedIngredient> parsed;
+
   const RecipeScrape({
     required this.recipe,
     required this.items,
     this.prepNotes = const {},
+    this.parsed = const {},
   });
 
   factory RecipeScrape.fromJson(Map<String, dynamic> map) => RecipeScrape(
@@ -92,8 +99,18 @@ class RecipeScrape extends Equatable {
                   .entries)
             if (value is Map && value['prep'] is String) key: value['prep'],
         },
+        parsed: {
+          for (final MapEntry(:key, :value)
+              in ((map['ingredient_details'] as Map<String, dynamic>?) ?? {})
+                  .entries)
+            if (value is Map)
+              key: (
+                name: value['name'] is String ? value['name'] : '',
+                amount: value['amount'] is String ? value['amount'] : '',
+              ),
+        },
       );
 
   @override
-  List<Object?> get props => [recipe, items, prepNotes];
+  List<Object?> get props => [recipe, items, prepNotes, parsed];
 }

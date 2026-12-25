@@ -1140,5 +1140,17 @@
         "type": "String"
       }
     }
-  }
+  },
+  "ingredientExisting": "Uses {name} from your ingredients.",
+  "@ingredientExisting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientNew": "New ingredient. It's saved to your ingredients, so you can pick it again next time.",
+  "ingredientAdd": "Add an ingredient",
+  "ingredientChooseIcon": "Choose icon",
+  "ingredientSaveFailed": "Couldn't save the ingredient. Are you online?"
 }

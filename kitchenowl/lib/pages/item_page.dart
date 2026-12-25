@@ -7,12 +7,12 @@ import 'package:kitchenowl/cubits/household_cubit.dart';
 import 'package:kitchenowl/cubits/item_edit_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/helpers/build_context_extension.dart';
-import 'package:kitchenowl/helpers/item_description_parser.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/models/update_value.dart';
+import 'package:kitchenowl/widgets/amount_chips.dart';
 import 'package:kitchenowl/widgets/item_popup_menu_button.dart';
 import 'package:kitchenowl/widgets/item_wrap_menu.dart';
 import 'package:kitchenowl/widgets/recipe_item.dart';
@@ -160,34 +160,22 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
                     bloc: cubit,
                     buildWhen: (prev, curr) =>
                         prev.description != curr.description,
-                    builder: (context, state) => (widget.item
-                                is ItemWithDescription &&
-                            ItemDescriptionParser.getSuggestions(
-                                    state.description)
-                                .isNotEmpty)
-                        ? SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                            sliver: SliverToBoxAdapter(
-                              child: Wrap(
-                                  alignment: WrapAlignment.start,
-                                  runSpacing: 8,
-                                  spacing: 8,
-                                  children:
-                                      ItemDescriptionParser.getSuggestions(
-                                              state.description)
-                                          .map(
-                                            (s) => ActionChip(
-                                              label: Text(s.$1),
-                                              onPressed: () {
-                                                cubit.setDescription(s.$2);
-                                                descController.text = s.$2;
-                                              },
-                                            ),
-                                          )
-                                          .toList()),
-                            ),
-                          )
-                        : SliverToBoxAdapter(),
+                    builder: (context, state) => SliverToBoxAdapter(
+                      // KitchenOwlPlus: amounts and units (was numbers only)
+                      child: widget.item is ItemWithDescription
+                          ? Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                              child: AmountChips(
+                                amount: state.description,
+                                onChanged: (s) {
+                                  cubit.setDescription(s);
+                                  descController.text = s;
+                                },
+                              ),
+                            )
+                          : null,
+                    ),
                   ),
                   if (widget.item is RecipeItem)
                     SliverToBoxAdapter(
