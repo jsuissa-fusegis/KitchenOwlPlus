@@ -9,6 +9,7 @@ import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
+import 'package:kitchenowl/widgets/planned_recipe_name.dart';
 import 'package:transparent_image/transparent_image.dart';
 import 'package:tuple/tuple.dart';
 
@@ -216,16 +217,14 @@ class RecipeCard extends StatelessWidget {
                           ),
                         ),
                       const SizedBox(height: 2),
-                      Text(
-                        recipe.name,
+                      PlannedRecipeName(
+                        recipe: recipe, // KitchenOwlPlus
                         maxLines: getValueForScreenType(
                           context: context,
                           mobile: 2,
                           tablet: 2,
                           desktop: 2,
                         ),
-                        overflow: TextOverflow.ellipsis,
-                        softWrap: true,
                         style: Theme.of(context).textTheme.bodyLarge,
                       ),
                       const Spacer(),

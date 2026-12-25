@@ -1151,6 +1151,8 @@
   },
   "ingredientNew": "New ingredient. It's saved to your ingredients, so you can pick it again next time.",
   "ingredientAdd": "Add an ingredient",
+  "ingredientRemove": "Remove from recipe",
+  "recipePlanned": "In the meal planner",
   "ingredientChooseIcon": "Choose icon",
   "ingredientSaveFailed": "Couldn't save the ingredient. Are you online?"
 }

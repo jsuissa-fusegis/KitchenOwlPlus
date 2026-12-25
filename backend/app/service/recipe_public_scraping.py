@@ -14,6 +14,7 @@ from app.service.ingredient_parsing import (
 )
 from app.service.recipe_import_formatting import clean_ingredients, scraped_instructions
 from app.service.recipe_notes import append_notes
+from app.util.run_in_thread import run_in_thread
 from app.models import Recipe, Item, Household
 from app.config import SUPPORTED_LANGUAGES
 
@@ -82,13 +83,14 @@ def fixRelativeUrl(url: str, baseUrl: str) -> str:
 def scrapeHTMLStream(
     url: str, html: str, household: Household
 ) -> Generator[dict[str, Any], None, dict[str, Any] | None]:
-    from recipe_scrapers._exceptions import RecipeScrapersExceptions
-
     try:
-        scraper = scrape_html(html, url, supported_only=False)
+        # KitchenOwlPlus: the first call loads recipe_scrapers, which is slow
+        scraper = run_in_thread(scrape_html, html, url, supported_only=False)
     except Exception:
         current_app.logger.exception("Failed to scrape HTML from %s", url)
         return None
+    from recipe_scrapers._exceptions import RecipeScrapersExceptions
+
     recipe = Recipe()
     try:
         recipe.name = scraper.title().strip()[:128]

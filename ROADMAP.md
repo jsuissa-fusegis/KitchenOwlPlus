@@ -49,7 +49,14 @@ reached only through a Cloudflare Tunnel. Nothing billable on GCP without an exp
 - [x] Nightly backup of `/data` (SQLite + uploads) to a private Cloud Storage bucket (us-central1, under 5 GB), kept 14 days; restore tested (2026-12-23)
 - [x] Create admin, then `DISABLE_ONBOARDING=true`
 
-### v0.7 - Phone  (status: built, needs a test on a real Android phone)
+### v0.8 - Recipe editing
+- [x] Change, rename or remove an ingredient of a saved recipe on one page
+- [x] Fraction buttons for amounts
+- [x] Tag ingredients in steps with other wordings, and after adding or renaming one
+- [x] Calendar icon on recipes planned for today or later
+
+### v0.7 - Phone  (status: live)
+- [x] First share after a server restart no longer ends on "No households"
 - [x] Import: add an ingredient (name, icon, amount, prep) on one screen, with unit buttons
 - [x] Import: add extra ingredients during the review
 - [x] Shopping list adds up "cup"/"cups", "oz"/"ounce"; singular or plural fits the number

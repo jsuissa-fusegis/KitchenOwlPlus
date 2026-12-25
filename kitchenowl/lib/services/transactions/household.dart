@@ -30,6 +30,9 @@ class TransactionHouseholdGetAll extends Transaction<List<Household>> {
 class TransactionHouseholdGet extends Transaction<Household?> {
   final Household household;
 
+  /// KitchenOwlPlus: the server said they don't exist or aren't ours.
+  static final Set<int> _gone = {};
+
   TransactionHouseholdGet({required this.household, DateTime? timestamp})
       : super.internal(
           timestamp ?? DateTime.now(),
@@ -38,14 +41,18 @@ class TransactionHouseholdGet extends Transaction<Household?> {
 
   @override
   Future<Household?> runLocal() async {
+    // KitchenOwlPlus: a failed request (slow server, bad connection) doesn't
+    // mean the user isn't in the household, so keep what we have.
     return (await MemStorage.getInstance().readHouseholds())
-        ?.firstWhereOrNull((e) => e.id == household.id);
+            ?.firstWhereOrNull((e) => e.id == household.id) ??
+        (_gone.contains(household.id) ? null : household);
   }
 
   @override
   Future<Household?> runOnline() async {
     final res = await ApiService.getInstance().getHousehold(this.household);
     if (res.household != null) {
+      _gone.remove(household.id);
       final households = await MemStorage.getInstance().readHouseholds() ?? [];
       final i = households.indexWhere((e) => e.id == household.id);
       if (i >= 0) {
@@ -54,7 +61,8 @@ class TransactionHouseholdGet extends Transaction<Household?> {
         households.add(res.household!);
       }
       MemStorage.getInstance().writeHouseholds(households);
-    } else if (res.statusCode == 403) {
+    } else if (res.statusCode == 403 || res.statusCode == 404) {
+      _gone.add(household.id);
       final households = await MemStorage.getInstance().readHouseholds() ?? [];
       final i = households.indexWhere((e) => e.id == household.id);
       if (i >= 0) {
