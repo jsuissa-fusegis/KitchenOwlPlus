@@ -45,6 +45,9 @@ class IngredientEditPage extends StatefulWidget {
   final String? prep;
   final IngredientStore? store;
 
+  /// Shows a button to remove the ingredient from its recipe.
+  final VoidCallback? onRemove;
+
   const IngredientEditPage({
     super.key,
     required this.household,
@@ -53,6 +56,7 @@ class IngredientEditPage extends StatefulWidget {
     this.parsed,
     this.prep,
     this.store,
+    this.onRemove,
   });
 
   @override
@@ -317,6 +321,21 @@ class _IngredientEditPageState extends State<IngredientEditPage> {
                   child: Text(loc.save),
                 ),
               ),
+              if (widget.onRemove != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
+                    ),
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    label: Text(loc.ingredientRemove),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      widget.onRemove!();
+                    },
+                  ),
+                ),
             ],
           ),
         ),

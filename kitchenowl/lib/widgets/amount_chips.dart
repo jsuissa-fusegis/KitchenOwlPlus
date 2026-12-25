@@ -13,7 +13,10 @@ class AmountChips extends StatelessWidget {
     runSpacing: 8,
     spacing: 8,
     children: [
-      for (final (label, value) in numberSuggestions(amount))
+      for (final (label, value) in [
+        ...numberSuggestions(amount),
+        ...fractionSuggestions(amount),
+      ])
         ActionChip(label: Text(label), onPressed: () => onChanged(value)),
       for (final unit in amountUnits)
         ActionChip(

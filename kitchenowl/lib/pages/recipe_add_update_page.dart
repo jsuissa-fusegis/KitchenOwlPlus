@@ -11,8 +11,7 @@ import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
-import 'package:kitchenowl/models/update_value.dart';
-import 'package:kitchenowl/pages/item_page.dart';
+import 'package:kitchenowl/pages/ingredient_edit_page.dart';
 import 'package:kitchenowl/pages/item_search_page.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/widgets/linked_recipes_editor.dart';
@@ -634,7 +633,9 @@ class _AddUpdateRecipePageState extends State<AddUpdateRecipePage> {
                             items:
                                 state.items.where((e) => !e.optional).toList(),
                             selected: (item) => true,
-                            onPressed: Nullable(cubit.removeItem),
+                            // KitchenOwlPlus: edit or remove (was: remove)
+                            onPressed: Nullable(
+                                (RecipeItem item) => _editItem(context, item)),
                             onLongPressed: Nullable(
                                 (RecipeItem item) => _editItem(context, item)),
                           ),
@@ -670,7 +671,9 @@ class _AddUpdateRecipePageState extends State<AddUpdateRecipePage> {
                             items:
                                 state.items.where((e) => e.optional).toList(),
                             selected: (item) => true,
-                            onPressed: Nullable(cubit.removeItem),
+                            // KitchenOwlPlus: edit or remove (was: remove)
+                            onPressed: Nullable(
+                                (RecipeItem item) => _editItem(context, item)),
                             onLongPressed: Nullable(
                                 (RecipeItem item) => _editItem(context, item)),
                           ),
@@ -770,22 +773,17 @@ class _AddUpdateRecipePageState extends State<AddUpdateRecipePage> {
     cubit.updateFromItemList(items, optional);
   }
 
+  // KitchenOwlPlus: same page as when importing
   Future<void> _editItem(BuildContext context, RecipeItem item) async {
-    final res = await Navigator.of(context, rootNavigator: true)
-        .push<UpdateValue<RecipeItem>>(
-      MaterialPageRoute(
-        builder: (BuildContext ctx) => BlocProvider.value(
-          value: context.read<HouseholdCubit>(),
-          child: ItemPage(
-            item: item,
-          ),
-        ),
+    final edited = await Navigator.of(context, rootNavigator: true)
+        .push<RecipeItem>(MaterialPageRoute(
+      builder: (context) => IngredientEditPage(
+        household: widget.household,
+        line: item.originalText ?? '',
+        item: item,
+        onRemove: () => cubit.removeItem(item),
       ),
-    );
-    if (res != null &&
-        res.data != null &&
-        (res.state == UpdateEnum.deleted || res.state == UpdateEnum.updated)) {
-      cubit.updateItem(res.data!);
-    }
+    ));
+    if (edited != null) cubit.replaceItem(item, edited);
   }
 }

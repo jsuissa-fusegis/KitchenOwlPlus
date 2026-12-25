@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fraction/fraction.dart';
+import 'package:kitchenowl/helpers/ingredient_amount.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/linked_recipe.dart';
@@ -271,12 +272,7 @@ class RecipeScraperLoadedState extends RecipeScraperState {
       byName.update(
         item.name,
         // KitchenOwlPlus: a recipe has an ingredient once, so keep both amounts
-        (first) => first.copyWith(
-          description: [first.description, item.description]
-              .where((d) => d.isNotEmpty)
-              .join(', '),
-          optional: first.optional && item.optional,
-        ),
+        (first) => combineIngredient(first, item),
         ifAbsent: () => item,
       );
     }

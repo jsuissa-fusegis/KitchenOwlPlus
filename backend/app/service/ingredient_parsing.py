@@ -8,6 +8,7 @@ from flask import current_app
 
 from app.config import SUPPORTED_LANGUAGES
 from app.models import Household, Item
+from app.util.run_in_thread import run_in_thread
 from app.util.unit_forms import fit_units
 
 LLM_MODEL = os.getenv("LLM_MODEL")
@@ -227,7 +228,7 @@ def parseIngredientsStream(
             except Exception:
                 current_app.logger.exception("Error parsing ingredients")
     yield {"status": "detecting_ingredients"}
-    return parseNLP(ingredients)
+    return run_in_thread(parseNLP, ingredients)  # KitchenOwlPlus
 
 
 def parseIngredients(

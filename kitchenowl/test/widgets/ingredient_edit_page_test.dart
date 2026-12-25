@@ -44,6 +44,7 @@ void main() {
     ParsedIngredient? parsed,
     String? prep,
     String line = '2 cups smoked tempeh, crumbled',
+    VoidCallback? onRemove,
   }) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
@@ -64,6 +65,7 @@ void main() {
                   parsed: parsed,
                   prep: prep,
                   store: store,
+                  onRemove: onRemove,
                 ),
               ),
             ),
@@ -175,5 +177,39 @@ void main() {
     await save(tester);
     expect(find.byType(IngredientEditPage), findsOneWidget);
     expect(result, isNull);
+  });
+
+  testWidgets('an ingredient of a saved recipe can be renamed or removed', (
+    tester,
+  ) async {
+    const item = RecipeItem(id: 5, name: 'Onion', description: '1');
+    final store = FakeStore([const Item(id: 5, name: 'Onion')]);
+    var removed = false;
+    await open(
+      tester,
+      store,
+      item: item,
+      line: '',
+      onRemove: () => removed = true,
+    );
+    await tester.enterText(find.byType(TextField).first, 'Red onion');
+    await save(tester);
+    expect(store.created.single.name, 'Red onion');
+    expect(result!.name, 'Red onion');
+    expect(result!.description, '1');
+    expect(removed, isFalse);
+
+    await open(
+      tester,
+      store,
+      item: item,
+      line: '',
+      onRemove: () => removed = true,
+    );
+    await tester.tap(find.text('Remove from recipe'));
+    await tester.pumpAndSettle();
+    expect(removed, isTrue);
+    expect(result, isNull);
+    expect(find.byType(IngredientEditPage), findsNothing);
   });
 }

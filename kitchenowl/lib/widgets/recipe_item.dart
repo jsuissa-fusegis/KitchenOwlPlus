@@ -7,9 +7,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kitchenowl/cubits/household_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
+import 'package:kitchenowl/helpers/planned_ahead.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/pages/recipe_page.dart';
+import 'package:kitchenowl/widgets/planned_recipe_name.dart';
 import 'package:tuple/tuple.dart';
 
 class RecipeItemWidget extends StatelessWidget {
@@ -43,9 +45,9 @@ class RecipeItemWidget extends StatelessWidget {
       onClosed: _handleUpdate,
       closedBuilder: (context, toggle) => Card(
         child: ListTile(
-          title: Text(recipe.name),
+          title: PlannedRecipeName(recipe: recipe), // KitchenOwlPlus
           trailing: const Icon(Icons.arrow_right_rounded),
-          selected: recipe.isPlanned,
+          selected: recipe.isPlannedAhead(), // KitchenOwlPlus: not past plans
           subtitle: description,
           onTap: (kIsWeb || Platform.isIOS)
               ? () async {

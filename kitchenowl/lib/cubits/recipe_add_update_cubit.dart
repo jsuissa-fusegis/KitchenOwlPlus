@@ -1,5 +1,6 @@
-import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
+import 'package:kitchenowl/helpers/ingredient_amount.dart';
+import 'package:kitchenowl/helpers/ingredient_tagging.dart';
 import 'package:kitchenowl/helpers/named_bytearray.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
@@ -176,8 +177,65 @@ class AddUpdateRecipeCubit extends ReplayCubit<AddUpdateRecipeState> {
   }
 
   void addItem(RecipeItem item) {
+    _setItems([...state.items, item]);
+  }
+
+  /// KitchenOwlPlus: changes the ingredients and keeps the steps' tags right.
+  /// Tags of removed ingredients become words. If the steps already have tags,
+  /// new ingredients are tagged too.
+  void _setItems(
+    List<RecipeItem> items, {
+    String? description,
+    List<LinkedRecipe>? links,
+  }) {
+    var text = description ?? state.description;
+    final before = {for (final i in state.items) i.name};
+    final after = {for (final i in items) i.name};
+    final hadTags = hasTags(text, before.union(after));
+    for (final name in before.difference(after)) {
+      text = retagIngredient(text, name, null);
+    }
+    final added = after.difference(before);
+    if (hadTags && added.isNotEmpty) {
+      text = tagIngredients(text, items, only: added);
+    }
     emit(state.copyWith(
-        items: List.from(state.items)..add(item), hasChanges: true));
+      items: items,
+      description: text,
+      linkedRecipes: links,
+      hasChanges: true,
+    ));
+  }
+
+  /// KitchenOwlPlus: replaces ingredient [old] in this recipe by [item], which
+  /// can have another name. Its tags in the steps and its link follow.
+  void replaceItem(RecipeItem old, RecipeItem item) {
+    final i = state.items.indexOf(old);
+    if (i < 0) return;
+    final items = List.of(state.items);
+    final same = items.indexWhere((e) => e.name == item.name);
+    if (same < 0 || same == i) {
+      items[i] = item;
+    } else {
+      items[same] = combineIngredient(items[same], item);
+      items.removeAt(i);
+    }
+    final oldName = old.name.trim().toLowerCase();
+    _setItems(
+      items,
+      links: state.linkedRecipes
+          ?.map((l) => l.itemName?.trim().toLowerCase() == oldName
+              ? LinkedRecipe(
+                  recipe: l.recipe,
+                  batches: l.batches,
+                  itemName: item.name,
+                )
+              : l)
+          .toList(),
+      description: old.name == item.name
+          ? null
+          : retagIngredient(state.description, old.name, item.name),
+    );
   }
 
   bool containsItem(RecipeItem item) {
@@ -187,7 +245,7 @@ class AddUpdateRecipeCubit extends ReplayCubit<AddUpdateRecipeState> {
   void removeItem(RecipeItem item) {
     final l = List<RecipeItem>.from(state.items);
     l.remove(item);
-    emit(state.copyWith(items: l, hasChanges: true));
+    _setItems(l);
   }
 
   void updateFromItemList(List<Item> items, bool optional) {
@@ -205,46 +263,15 @@ class AddUpdateRecipeCubit extends ReplayCubit<AddUpdateRecipeState> {
           ));
     }
     l.addAll(state.items.where((e) => e.optional != optional));
-    emit(state.copyWith(items: l, hasChanges: true));
-  }
-
-  void updateItem(RecipeItem item) {
-    final int i = state.items.indexWhere((e) => e.name == item.name);
-    if (i < 0) return;
-    final l = List.of(state.items);
-    l[i] = item;
-    emit(state.copyWith(items: l, hasChanges: true));
+    _setItems(l);
   }
 
   void detectIngridientsInDescription() {
     if (!state.canMatchIngredients()) return;
-
-    final String description = state.description.replaceAllMapped(
-        RegExp(
-          "(?<!#.*)\\b(?<!@)(" +
-              state.items
-                  // sort long to short names
-                  .sorted((a, b) => b.name.length.compareTo(a.name.length))
-                  .where((e) => e.name.isNotEmpty)
-                  .map((e) => e.name)
-                  .map((e) => RegExp.escape(e))
-                  .fold("", (a, b) => a.isEmpty ? "$b" : "$a|$b") +
-              ")\\b",
-          caseSensitive: false,
-        ), (match) {
-      final name = match[1]!.toLowerCase();
-      if (name.isEmpty ||
-          !recipe.items.map((e) => e.name.toLowerCase()).contains(name)) {
-        return match[0]!;
-      }
-      return "@" +
-          name.replaceAll(" ", "_").replaceAll(
-              RegExp(
-                  r"""\n|\.|\(|\)|\\|\/|\?|\*|\+|,|!|%|$|#|@|^|;|:|"|=|~|{"""),
-              "");
-    });
+    // KitchenOwlPlus: also finds other wordings ("onions" for "Red onion"), and
+    // uses the current ingredients (was: those from before editing)
     emit(state.copyWith(
-      description: description,
+      description: tagIngredients(state.description, state.items),
       hasChanges: true,
     ));
   }
@@ -341,20 +368,6 @@ class AddUpdateRecipeState extends Equatable {
         linkedRecipes,
       ];
 
-  bool canMatchIngredients() {
-    if (items.isEmpty) return false;
-
-    return description.contains(RegExp(
-      "(?<!#.*)\\b(?<!@)(" +
-          items
-              // sort long to short names
-              .sorted((a, b) => b.name.length.compareTo(a.name.length))
-              .where((e) => e.name.isNotEmpty)
-              .map((e) => e.name)
-              .map((e) => RegExp.escape(e))
-              .fold("", (a, b) => a.isEmpty ? "$b" : "$a|$b") +
-          ")\\b",
-      caseSensitive: false,
-    ));
-  }
+  // KitchenOwlPlus
+  bool canMatchIngredients() => hasUntaggedIngredients(description, items);
 }

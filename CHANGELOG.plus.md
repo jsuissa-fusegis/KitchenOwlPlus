@@ -6,6 +6,28 @@ Base: upstream `v0.9.1`.
 
 ## [Unreleased]
 
+## [0.9.1-plus.5] - 2026-12-25
+### Added
+- Recipe editor: tap an ingredient to change it (also its name, for this recipe only) or remove it,
+  on the same page as when importing. Its tags in the steps and its recipe link follow.
+- Fraction buttons (1/4, 1/3, 1/2, 2/3, 3/4) with the amounts: "1 cup" + 1/2 = "1 1/2 cups".
+- Calendar icon on recipes planned for today, later, or without a day.
+
+### Changed
+- Tapping an ingredient in the recipe editor opens it (was: removed it at once).
+- "Automatically detect ingredients" also finds other wordings: singular/plural and shorter names
+  ("onions" for "Red onion", "garlic" for "Garlic cloves"), unless several ingredients fit.
+- If the steps already have ingredient tags, ingredients added or renamed later are tagged too.
+- Recipe names are green only while planned for today or later (was: also after the day had passed).
+
+### Fixed
+- Sharing or the bookmarklet sometimes ended on "No households". The first import after a restart
+  loads the ingredient parser, which blocked the whole server (14 to 59 s on the VM). The app gave
+  up after 5 s and took that for "not a member". The loading now runs in its own thread, and the app
+  only leaves a household when the server says so.
+- Ingredient detection only knew the ingredients from before editing, not new or renamed ones.
+
+
 ## [0.9.1-plus.4] - 2026-12-25
 ### Added
 - Unit buttons (teaspoon, tablespoon, cup, oz) next to the quick amounts, on the import screen and
@@ -263,3 +285,5 @@ Key decisions and why (moved here from ROADMAP.md on 2026-12-23). Format: date -
 - 2026-12-23 - Backups go to Cloud Storage with the VM's own identity (create + read only) - no key file on the VM, and a compromised VM can't delete backups. The bucket's lifecycle rule does the deleting.
 - 2026-12-24 - Android sharing uses POST + a service worker limited to `share-target/`, not a GET share target - GET would write shared recipe text into request logs.
 - 2026-12-25 - Unit spellings are a fixed English table, once on the server (adding up) and once in the app (scaling offline) - predictable, no new dependency. Units are not converted into each other.
+- 2026-12-25 - The ingredient parser is still loaded on the first import, not at start - it needs ~185 MB on a 1 GB VM. A thread keeps the server responsive meanwhile, so only that import waits.
+- 2026-12-25 - Renaming an ingredient in a recipe picks or creates another ingredient instead of renaming it everywhere - other recipes and shopping lists stay as they are.

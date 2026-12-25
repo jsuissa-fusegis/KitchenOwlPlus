@@ -32,9 +32,14 @@ class _RecipeImportRedirectPageState extends State<RecipeImportRedirectPage> {
         await PreferenceStorage.getInstance().readInt(key: 'lastHouseholdId');
     if (request != null && householdId == null) {
       // None opened yet (e.g. just signed in): no need to ask if there's only one
-      final households = await TransactionHandler.getInstance()
-          .runTransaction(TransactionHouseholdGetAll());
-      if (households.length == 1) householdId = households.first.id;
+      // An empty list can also mean that the server didn't answer in time
+      for (var attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) await Future.delayed(const Duration(seconds: 3));
+        final households = await TransactionHandler.getInstance()
+            .runTransaction(TransactionHouseholdGetAll());
+        if (households.length == 1) householdId = households.first.id;
+        if (households.isNotEmpty) break;
+      }
     }
     if (!mounted) return;
     if (request == null || householdId == null) {
